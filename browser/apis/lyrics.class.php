@@ -14,7 +14,7 @@ class lyrics {
 		];
 		$cache = new cache_handler($opts);
 
-		return [$cache->get_cache_data(1), $cache->from_cache, $cache->get_status(), $cache->get_content_type()];
+		return [$cache->get_cache_data(1), $cache->get_cache_status(), $cache->get_status(), $cache->get_content_type()];
 	}
 
 	public static function get_lyrics($params, $pd) {

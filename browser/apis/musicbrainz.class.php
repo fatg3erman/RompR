@@ -81,7 +81,7 @@ class musicbrainz {
 
 		$retval = $cache->get_cache_data();
 		// We must throttle requests to 1 per second, according to the terms of use
-		if ($cache->from_cache === false)
+		if ($cache->get_cache_status() === false)
 			self::$timer = time();
 
 		return $retval;

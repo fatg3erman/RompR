@@ -66,7 +66,7 @@ class cache_handler extends url_downloader {
 			// ...otherwise we just print it to stdout after first sending the headers
 			if ($status) {
 				http_response_code($status);
-			} else if ($this->from_cache) {
+			} else if ($this->get_cache_status()) {
 				header("Pragma: From Cache");
 			} else {
 				header("Pragma: Not Cached");

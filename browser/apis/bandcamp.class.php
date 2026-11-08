@@ -14,7 +14,7 @@ class bandcamp {
 		];
 		$cache = new cache_handler($opts);
 
-		return [$cache->get_cache_data(), $cache->from_cache];
+		return [$cache->get_cache_data(), $cache->get_cache_status()];
 	}
 
 	private static function nothing() {
