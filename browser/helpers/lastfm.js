@@ -1,13 +1,15 @@
-function LastFM() {
+const lastfm = new class lastfmgetter extends basehelper {
 
-	var self = this;
-	var queue = new Array();
-	var current_req;
-	var throttleTime = 100;
-	var backofftimer;
-	var username;
-	var token = "";
-	var reqid_counter = 100000;
+	medebug = "LASTFM";
+	module = "lastfm";
+	THROTTLE_TIME = 250;
+	ERROR_TOKEN = 'lastfm_error';
+
+	username = '';
+
+	#backofftimer = 0;
+	#token = '';
+	#reqid_counter = 100000;
 
 	// --------------------------------------------------------------------------------------------------
 	//
@@ -15,11 +17,11 @@ function LastFM() {
 	//
 	// --------------------------------------------------------------------------------------------------
 
-	this.startlogin = function() {
-		self.login($('#configpanel input[name="lfmuser"]').val());
+	startlogin() {
+		this.#login($('#configpanel input[name="lfmuser"]').val());
 	}
 
-	this.logout = function() {
+	logout() {
 		prefs.save({
 			lastfm_session_key: '',
 			lastfm_user: '',
@@ -32,24 +34,24 @@ function LastFM() {
 		prefs.setPrefs();
 	}
 
-	this.login = function (user) {
+	#login(user) {
 		if (user == '') return;
 		// Note we have a 'cache' param because params cannot be empty
-		username = user;
-		api_request(
+		this.username = user;
+		this.request(
 			{
 				method: 'start_login',
 				params: {
 					cache: false
 				}
 			},
-			do_login,
-			loginError
+			this.do_login,
+			this.loginError
 		);
 	}
 
-	function do_login(data) {
-		token = data.token;
+	do_login(data) {
+		this.#token = data.token;
 		debug.core("LASTFM","Token",token);
 		var lfmlog = new popup({
 			width: 600,
@@ -65,30 +67,30 @@ function LastFM() {
 		lfmlog.open();
 	}
 
-	function loginError(data) {
+	loginError(data) {
 		infobar.error(language.gettext("lastfm_loginfailed"));
-		token = '';
+		this.#token = '';
 	}
 
-	this.finishlogin = function() {
+	finishlogin() {
 		debug.log("LAST.FM","Finishing login");
-		api_request(
+		this.request(
 			{
 				method: 'get_session',
 				params: {
-					token: token
+					token: this.#token
 				}
 			},
 			function(data) {
 				debug.debug("LASTFM","Got Session Key : ",data);
 				prefs.save({
 					lastfm_session_key: data.session.key,
-					lastfm_user: username,
+					lastfm_user: this.username,
 					lastfm_logged_in: true
 				});
 				uiLoginBind();
 			},
-			loginError
+			this.loginError
 		);
 		return true;
 	}
@@ -99,11 +101,11 @@ function LastFM() {
 	//
 	// --------------------------------------------------------------------------------------------------
 
-	this.isLoggedIn = function() {
+	isLoggedIn() {
 		return prefs.lastfm_logged_in;
 	}
 
-	this.getLanguage = function() {
+	getLanguage() {
 		switch (prefs.lastfmlang) {
 			case "default":
 				return null;
@@ -125,14 +127,7 @@ function LastFM() {
 		}
 	}
 
-	// this.flushReqids = function() {
-	// 	for (var i = queue.length-1; i >= 0; i--) {
-	// 		if (queue[i].reqid)
-	// 			queue.splice(i, 1);
-	// 	}
-	// }
-
-	this.formatBio = function(bio, link) {
+	formatBio(bio, link) {
 		debug.debug("LASTFM","    Formatting Bio");
 		if (bio) {
 			bio = bio.replace(/\n/g, "</p><p>");
@@ -152,63 +147,20 @@ function LastFM() {
 	//
 	// --------------------------------------------------------------------------------------------------
 
-	function api_request(options, success, fail, reqid) {
-		options.module = 'lastfm';
+	request(data, success, fail, reqid) {
+		data.module = this.module;
 		if (!reqid && reqid !== 0) {
-			reqid = reqid_counter;
-			reqid_counter++;
+			reqid = this.#reqid_counter;
+			this.#reqid_counter++;
 		}
-		queue.push({data: options, success: success, fail: fail, reqid: reqid, retries: 0});
-		if (typeof current_req == 'undefined')
-			do_Request();
+		debug.log("LASTFM", data);
+		this.queue.push({reqid: reqid, data: data, success: success, fail: fail});
+		if (typeof this.current_req == 'undefined')
+			this.do_Request();
 	}
 
-	async function do_Request() {
-		var data, throttle, response;
-		while (current_req = queue.shift()) {
-			debug.debug('LASTFM', 'Handling request '+current_req.reqid, current_req);
-			try {
-				response = await fetch(
-					'browser/backends/api_handler.php',
-					{
-						signal: AbortSignal.timeout(90000),
-						body: JSON.stringify(current_req.data),
-						cache: 'no-store',
-						method: 'POST',
-						priority: 'low',
-					}
-				);
-				if (!response.ok) {
-					// debug.error("LASTFM", 'Request failed '+current_req.reqid, response);
-					throw new Error(response.status+' '+response.statusText);
-				}
-				var c = response.headers.get('Pragma');
-				data = await response.json();
-				debug.debug("LASTFM","Request success "+current_req.reqid, c, data);
-				throttle = (c == "From Cache") ? 50 : throttleTime;
-				if (data.error) {
-					if (handle_error(current_req, data)) {
-						current_req.fail({error: data.error, message: format_remote_api_error('lastfm_error', data)}, current_req.reqid);
-					} else {
-						throttle = throttleTime;
-					}
-				} else {
-					current_req.success(data, current_req.reqid);
-				}
-			} catch (err) {
-				if (handle_error(current_req, err)) {
-					debug.log("LASTFM", "Calling req.fail in response to", err);
-					current_req.fail({error: 1, message: format_remote_api_error('lastfm_error', err)}, current_req.reqid);
-				}
-
-				throttle = throttleTime;
-			}
-			await new Promise(t => setTimeout(t, throttle));
-		}
-	}
-
-	function handle_error(req, data) {
-		debug.warn("LASTFM","Request error "+req.reqid, data, typeof(data));
+	check_error(data) {
+		debug.warn("LASTFM","Request error", data, typeof(data));
 		if (data.error) {
 			debug.error("LASTFM", 'Error Code',data.error,"Message",data.message);
 			switch (data.error) {
@@ -219,41 +171,29 @@ function LastFM() {
 				case 26:
 					debug.error("LASTFM","We are not authenticated. Logging Out");
 					logout();
-					return true;
 					break;
 
 				case 6:
+					debug.warn('LAsTFM', 'Track not found');
 					// Track not found
-					return true;
 					break;
 
 				case 29:
 					debug.warn("LASTFM","Rate Limit Exceeded. Slowing Down");
-					setThrottling(throttleTime+1000);
-					// Fall through
-
-				default:
-					if (req.retries < 3) {
-						debug.debug("LASTFM","Retrying...");
-						req.retries++;
-						queue.unshift(req);
-						return false;
-					} else {
-						return true;
-					}
+					this.setThrottling();
+					break;
 			}
 		}
-		return true;
 	}
 
-	function speedBackUp() {
-		throttleTime = 100;
+	speedBackUp() {
+		this.THROTTLE_TIME = 250;
 	}
 
-	function setThrottling(t) {
-		clearTimeout(backofftimer);
-		throttleTime = t;
-		backofftimer = setTimeout(speedBackUp, 90000);
+	setThrottling() {
+		clearTimeout(this.#backofftimer);
+		this.THROTTLE_TIME += 1000;
+		this.#backofftimer = setTimeout(this.speedBackUp, 90000);
 	}
 
 	// --------------------------------------------------------------------------------------------------
@@ -262,341 +202,155 @@ function LastFM() {
 	//
 	// --------------------------------------------------------------------------------------------------
 
-	this.track = {
-
-		love : function(options,callback) {
-			if (!prefs.lastfm_logged_in) return;
-			options.method = 'track.love';
-			api_request(
-				{
-					method: 'signed_request',
-					params: options
-				},
-				function() {
-					infobar.notify(language.gettext("label_loved")+" "+options.track);
-					callback(true);
-				},
-				function() {
-					infobar.error(language.gettext("label_lovefailed"));
-				}
-			);
-		},
-
-		unlove : function(options,callback,callback2) {
-			if (!prefs.lastfm_logged_in) return;
-			options.method = 'track.unlove';
-			api_request(
-				{
-					method: 'signed_request',
-					params: options
-				},
-				function() {
-					infobar.notify(language.gettext("label_unloved")+" "+options.track);
-					callback(false);
-				},
-				function() {
-					infobar.error(language.gettext("label_unlovefailed"));
-				}
-			);
-		},
-
-		getInfo : function(options, callback, failcallback, reqid) {
-			// If we're logged in to Last.FM we don't use the cache for this request
-			// because it contains 'userloved', which we might update
-			if (prefs.lastfm_user != '')
-				options.username = prefs.lastfm_user;
-			if (self.getLanguage())
-				options.lang = self.getLanguage();
-			options.autocorrect = prefs.lastfm_autocorrect ? 1 : 0;
-			options.method = 'track.getInfo';
-			options.cache = !prefs.lastfm_logged_in;
-			api_request(
-				{
-					method: 'get_request',
-					params: options
-				},
-				callback,
-				failcallback,
-				reqid
-			);
-		},
-
-		getTags: function(options, callback, failcallback) {
-			if (prefs.lastfm_user != '')
-				options.username = prefs.lastfm_user;
-			options.method = 'track.getTags';
-			options.cache = !prefs.lastfm_logged_in;
-			api_request(
-				{
-					method: 'get_request',
-					params: options
-				},
-				callback,
-				failcallback,
-			);
-		},
-
-		getSimilar: function(options, callback, failcallback) {
-			options.method = "track.getSimilar";
-			options.cache = true;
-			api_request(
-				{
-					method: 'get_request',
-					params: options
-				},
-				callback,
-				failcallback,
-			);
-		},
-
-		addTags : function(options, callback, failcallback) {
-			if (!prefs.lastfm_logged_in) return;
-			options.method = "track.addTags";
-			api_request(
-				{
-					method: 'signed_request',
-					params: options
-				},
-				function() { callback("track", options.tags) },
-				function() { failcallback("track", options.tags) }
-			);
-		},
-
-		removeTag: function(options, callback, failcallback) {
-			if (!prefs.lastfm_logged_in) return;
-			options.method = "track.removeTag";
-			api_request(
-				{
-					method: 'signed_request',
-					params: options
-				},
-				function() { callback("track", options.tag) },
-				function() { failcallback("track", options.tag) }
-			);
-		},
-
-		// updateNowPlaying : function(options) {
-		// 	if (prefs.lastfm_logged_in && prefs.lastfm_scrobbling) {
-		// 		api_request(
-		// 			{
-		// 				method: 'update_nowplaying',
-		// 				params: options
-		// 			},
-		// 			function() {  },
-		// 			function() { infobar.error(language.gettext("label_scrobblefailed")+" "+options.track) }
-		// 		);
-		// 	}
-		// },
-
-		// scrobble : function(options) {
-
-		// 	//
-		// 	// options:
-		// 	//		timestamp
-		// 	//		track
-		// 	//		artist
-		// 	//		album
-		// 	//		[albumArtist]
-		// 	//
-
-		// 	if (prefs.lastfm_logged_in && prefs.lastfm_scrobbling) {
-		// 		debug.debug("LAST FM","Last.FM is scrobbling");
-		// 		api_request(
-		// 			{
-		// 				method: 'scrobble',
-		// 				params: options
-		// 			},
-		// 			function() {  },
-		// 			function() { infobar.error(language.gettext("label_scrobblefailed")+" "+options.track) }
-		// 		);
-		// 	}
-		// },
-
+	track_love(options,callback) {
+		if (!prefs.lastfm_logged_in) return;
+		options.method = 'track.love';
+		this.request(
+			{
+				method: 'signed_request',
+				params: options
+			},
+			function() {
+				infobar.notify(language.gettext("label_loved")+" "+options.track);
+				callback(true);
+			},
+			function() {
+				infobar.error(language.gettext("label_lovefailed"));
+			}
+		);
 	}
 
-	this.album = {
+	track_unlove(options,callback,callback2) {
+		if (!prefs.lastfm_logged_in) return;
+		options.method = 'track.unlove';
+		this.request(
+			{
+				method: 'signed_request',
+				params: options
+			},
+			function() {
+				infobar.notify(language.gettext("label_unloved")+" "+options.track);
+				callback(false);
+			},
+			function() {
+				infobar.error(language.gettext("label_unlovefailed"));
+			}
+		);
+	}
 
-		getInfo: function(options, callback, failcallback) {
-			if (prefs.lastfm_user != '')
-				options.username = prefs.lastfm_user;
-			if (self.getLanguage())
-				options.lang = self.getLanguage();
-			options.autocorrect = prefs.lastfm_autocorrect ? 1 : 0;
-			options.cache = true;
-			api_request(
+
+	#thing_getinfo(method, options, callback, failcallback, reqid) {
+		// If we're logged in to Last.FM we don't use the cache for this request
+		// because it contains 'userloved', which we might update
+		if (prefs.lastfm_user != '')
+			options.username = prefs.lastfm_user;
+		if (this.getLanguage())
+			options.lang = this.getLanguage();
+		options.autocorrect = prefs.lastfm_autocorrect ? 1 : 0;
+		options.method = method;
+		this.request(
+			{
+				method: (prefs.lastfm_logged_in && method != 'artist_getInfo') ? 'no_cache_get_request' : 'get_request',
+				params: options
+			},
+			callback,
+			failcallback,
+			reqid
+		);
+	}
+
+	track_getInfo(options, callback, failcallback, reqid) {
+		this.#thing_getinfo('track.getInfo', options, callback, failcallback, reqid);
+	}
+
+	album_getInfo(options, callback, failcallback) {
+		this.#thing_getinfo('album.getInfo', options, callback, failcallback, null);
+	}
+
+	artist_getInfo(options, callback, failcallback) {
+		this.#thing_getinfo('artist.getInfo', options, callback, failcallback, null);
+	}
+
+
+	#thing_getTags(method, options, callback, failcallback) {
+		if (prefs.lastfm_user != '') {
+			options.username = prefs.lastfm_user;
+			options.method = method;
+			this.request(
 				{
-					method: 'album_getInfo',
+					method: prefs.lastfm_logged_in ? 'no_cache_get_request' : 'get_request',
 					params: options
 				},
 				callback,
-				failcallback
+				failcallback,
 			);
-		},
-
-		getTags: function(options, callback, failcallback) {
-			if (prefs.lastfm_user != '')
-				options.username = prefs.lastfm_user;
-			options.cache = !prefs.lastfm_logged_in;
-			options.method = 'album.getTags';
-			api_request(
-				{
-					method: 'get_request',
-					params: options
-				},
-				callback,
-				failcallback
-			);
-		},
-
-		addTags : function(options, callback, failcallback) {
-			if (!prefs.lastfm_logged_in) return;
-			options.method = "album.addTags";
-			api_request(
-				{
-					method: 'signed_request',
-					params: options
-				},
-				function() { callback("album", options.tags) },
-				function() { failcallback("album", options.tags) }
-			);
-		},
-
-		removeTag: function(options, callback, failcallback) {
-			if (!prefs.lastfm_logged_in) return;
-			options.method = "album.removeTag";
-			api_request(
-				{
-					method: 'signed_request',
-					params: options
-				},
-				function() { callback("album", options.tag) },
-				function() { failcallback("album", options.tag) }
-			);
+		} else {
+			failcallback(false);
 		}
 	}
 
-	this.artist = {
-
-		getInfo: function(options, callback, failcallback, reqid) {
-			if (prefs.lastfm_user != '')
-				options.username = prefs.lastfm_user;
-			if (self.getLanguage())
-				options.lang = self.getLanguage();
-			options.autocorrect = prefs.lastfm_autocorrect ? 1 : 0;
-			options.method = 'artist.getInfo';
-			options.cache = true;
-			api_request(
-				{
-					method: 'get_request',
-					params: options
-				},
-				callback,
-				failcallback,
-				reqid
-			);
-		},
-
-		getTags: function(options, callback, failcallback) {
-			if (prefs.lastfm_user != '')
-				options.username = prefs.lastfm_user;
-			options.method = 'artist.getTags';
-			options.cache = !prefs.lastfm_logged_in;
-			api_request(
-				{
-					method: 'get_request',
-					params: options
-				},
-				callback,
-				failcallback,
-			);
-		},
-
-		addTags : function(options, callback, failcallback) {
-			if (!prefs.lastfm_logged_in) return;
-			options.method = "artist.addTags";
-			api_request(
-				{
-					method: 'signed_request',
-					params: options
-				},
-				function() { callback("artist", options.tags) },
-				function() { failcallback("artist", options.tags) }
-			);
-		},
-
-		removeTag: function(options, callback, failcallback) {
-			if (!prefs.lastfm_logged_in) return;
-			options.method = "artist.removeTag";
-			api_request(
-				{
-					method: 'signed_request',
-					params: options
-				},
-				function() { callback("artist", options.tag) },
-				function() { failcallback("artist", options.tag) }
-			);
-		},
-
-		getSimilar: function(options, callback, failcallback) {
-			options.method = 'artist.getSimilar';
-			options.cache = true;
-			api_request(
-				{
-					method: 'get_request',
-					params: options
-				},
-				callback,
-				failcallback,
-			);
-		}
-
+	track_getTags(options, callback, failcallback) {
+		this.#thing_getTags('track.getTags', options, callback, failcallback);
 	}
 
-	this.user = {
+	album_getTags(options, callback, failcallback) {
+		this.#thing_getTags('album.getTags', options, callback, failcallback);
+	}
 
-		getTopArtists: function(options, callback, failcallback) {
-			options.user = prefs.lastfm_user;
-			options.cache = false;
-			options.method = "user.getTopArtists";
-			api_request(
-				{
-					method: 'get_request',
-					params: options
-				},
-				callback,
-				failcallback,
-			);
-		},
+	artist_getTags(options, callback, failcallback) {
+		this.#thing_getTags('artist.getTags', options, callback, failcallback);
+	}
 
-		getTopTracks: function(options, callback, failcallback) {
-			options.user = prefs.lastfm_user;
-			options.cache = false;
-			options.method = "user.getTopTracks";
-			api_request(
-				{
-					method: 'get_request',
-					params: options
-				},
-				callback,
-				failcallback,
-			);
-		},
 
-		getRecentTracks: function(options, callback, failcallback) {
-			options.user = prefs.lastfm_user;
-			options.extended = 1;
-			options.cache = false;
-			options.method = "user.getRecentTracks";
-			api_request(
-				{
-					method: 'get_request',
-					params: options
-				},
-				callback,
-				failcallback,
-			);
-		}
+	#thing_addTags(method, options, callback, failcallback) {
+		if (!prefs.lastfm_logged_in) return;
+		options.method = method;
+		this.request(
+			{
+				method: 'signed_request',
+				params: options
+			},
+			function() { callback("track", options.tags) },
+			function() { failcallback("track", options.tags) }
+		);
+	}
 
+	track_addTags(options, callback, failcallback) {
+		this.#thing_addTags('track.addTags', options, callback, failcallback);
+	}
+
+	album_addTags(options, callback, failcallback) {
+		this.#thing_addTags('album.addTags', options, callback, failcallback);
+	}
+
+	artist_addTags(options, callback, failcallback) {
+		this.#thing_addTags('artist.addTags', options, callback, failcallback);
+	}
+
+
+	#thing_removeTag(method, options, callback, failcallback) {
+		if (!prefs.lastfm_logged_in) return;
+		options.method = method;
+		this.request(
+			{
+				method: 'signed_request',
+				params: options
+			},
+			function() { callback("track", options.tag) },
+			function() { failcallback("track", options.tag) }
+		);
+	}
+
+	track_removeTag(options, callback, failcallback) {
+		this.#thing_removeTag('track.removeTag', options, callback, failcallback);
+	}
+
+	album_removeTag(options, callback, failcallback) {
+		this.#thing_removeTag('album.removeTag', options, callback, failcallback);
+	}
+
+	artist_removeTag(options, callback, failcallback) {
+		this.#thing_removeTag('artist.removeTag', options, callback, failcallback);
 	}
 
 }

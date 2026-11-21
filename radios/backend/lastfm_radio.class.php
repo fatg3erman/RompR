@@ -18,6 +18,11 @@ class lastfm_radio extends everywhere_radio {
 
 	// search_for_track MUST return ONE Uri or NULL
 
+	public function __construct() {
+		parent::__construct();
+		$this->lastfm = new lastfm();
+	}
+
 	public function search_for_track() {
 		$rp = prefs::get_radio_params();
 		$uris = [];
@@ -62,7 +67,7 @@ class lastfm_radio extends everywhere_radio {
 	}
 
 	private function get_top_tracks($options) {
-		$tracks = lastfm::user_get_top_tracks($options);
+		$tracks = $this->lastfm->user_get_top_tracks($options);
 		if (array_key_exists('toptracks', $tracks)) {
 			$d = $tracks['toptracks'];
 			if (array_key_exists('@attr', $d)) {
@@ -103,7 +108,7 @@ class lastfm_radio extends everywhere_radio {
 		if (array_key_exists($options['period'], $m))
 			$minplays = $m[$options['period']];
 
-		$artists = lastfm::user_get_top_artists($options);
+		$artists = $this->lastfm->user_get_top_artists($options);
 		// logger::log('LASTFM', print_r($tracks, true));
 		if (array_key_exists('topartists', $artists)) {
 			$d = $artists['topartists'];
@@ -162,7 +167,7 @@ class lastfm_radio extends everywhere_radio {
 	}
 
 	protected function get_similar_tracks($seed) {
-		$similars = lastfm::track_get_similar([
+		$similars = $this->lastfm->track_get_similar([
 			'track' => $seed['Title'],
 			'artist' => $seed['trackartist'],
 			'limit' => 50
@@ -191,7 +196,7 @@ class lastfm_radio extends everywhere_radio {
 	}
 
 	protected function get_similar_artists($seed) {
-		$similars = lastfm::artist_get_similar([
+		$similars = $this->lastfm->artist_get_similar([
 			'artist' => $seed['trackartist'],
 			'limit' => 50
 		]);

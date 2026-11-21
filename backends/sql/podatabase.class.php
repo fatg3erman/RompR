@@ -10,22 +10,36 @@ class poDatabase extends database {
 			mkdir('prefs/podcasts/'.$id, 0755);
 		}
 
+		if ($id) {
+			$feedfile = 'prefs/podcasts/'.$id.'/feed.xml';
+		}
+
 		$d = new url_downloader(array('url' => $url));
 		if ($d->get_data_to_string()) {
 			$data = $d->get_data();
-		} else if ($id && file_exists('prefs/podcasts/'.$id.'/feed.xml')) {
+			if ($id) {
+				file_put_contents($feedfile, $data);
+			}
+		} else if ($id && file_exists($feedfile)) {
 			// This shouldn't really be necessary but this'll pick up older podcasts where
 			// they're not updating because we didn't know about itunes:new-feed-url
 			logger::warn('PODCASTS', 'Re-parsing previous feed for podcast', $id);
-			$data = file_get_contents('prefs/podcasts/'.$id.'/feed.xml');
-		} else {
+			$data = file_get_contents($feedfile);
+			unlink($feedfile);
+		} else if ($id) {
 			logger::warn("PARSE_RSS", "Failed to Download ".$url);
+			$status = $d->get_status() . ' ' . http_status_code_string($d->get_status());
+			logger::warn("PODCASTS", "Feed download failed", $status);
+        	$this->sql_prepare_query(true, null, null, null,
+        		"UPDATE Podcasttable SET ErrorCode = ? WHERE PODindex = ?",
+        		$status,
+        		$id
+        	);
+  			return null;
+		} else {
 			return null;
 		}
 
-		if ($id) {
-			file_put_contents('prefs/podcasts/'.$id.'/feed.xml', $data);
-		}
 		try {
 			libxml_use_internal_errors(true);
 			$feed = @simplexml_load_string($data);
@@ -338,7 +352,9 @@ class poDatabase extends database {
 			return $podcast;
 		}
 
+        logger::info("PARSE_RSS", "-----------------------------------------------");
         logger::info("PARSE_RSS", "Podcast has not been updated since last refresh");
+        logger::info("PARSE_RSS", "-----------------------------------------------");
         if ($id) {
         	// If we're returning false then we're not returning the FeedURL so we need
         	// to update it here.
@@ -468,6 +484,12 @@ class poDatabase extends database {
 				$this->sql_prepare_query(true, null, null, null, "UPDATE PodcastTracktable SET New = 0 WHERE PODindex = ?", $podetails->PODindex);
 			}
 		}
+
+    	$this->sql_prepare_query(true, null, null, null,
+    		"UPDATE Podcasttable SET ErrorCode = NULL WHERE PODindex = ?",
+    		$podid
+    	);
+
 		if ($podcast === false) {
 			$this->check_next_refresh($podid, $podetails);
 			// Still check to keep (days to keep still needs to be honoured)
@@ -489,14 +511,28 @@ class poDatabase extends database {
 			$this->sql_prepare_query(true, null, null, null, "UPDATE PodcastTracktable SET New = ?, JustUpdated = ? WHERE PODindex = ?", 0, 0, $podid);
 		}
 		$this->sql_prepare_query(true, null, null, null,
-			"UPDATE Podcasttable SET FeedURL = ?, Description = ?, DaysLive = ?, RefreshOption = ?, NextUpdate = ?, LastPubDate = ?, UpRetry = ? WHERE PODindex = ?",
+			"UPDATE Podcasttable SET
+				FeedURL = ?,
+				Title = ?,
+				Artist = ?,
+				Description = ?,
+				DaysLive = ?,
+				RefreshOption = ?,
+				NextUpdate = ?,
+				LastPubDate = ?,
+				UpRetry = ?,
+				Category = ?
+			  WHERE PODindex = ?",
 			$podcast['FeedURL'],
+			$podcast['Title'],
+			$podcast['Artist'],
 			$podcast['Description'],
 			$podcast['DaysLive'],
 			$podcast['RefreshOption'],
 			calculate_best_update_time($podcast),
 			$podcast['LastPubDate'],
 			0,
+			$podcast['Category'],
 			$podid);
 		$this->download_image($podcast['Image'], $podid, $podetails->Title);
 		//
@@ -642,6 +678,12 @@ class poDatabase extends database {
 		}
 		$pm = $y->PODindex;
 		uibits::trackControlHeader('','','podcast_'. $pm, null, ['Image' => $y->Image, 'Albumname' => $y->Title, 'ImgKey' => null], false);
+		if ($y->ErrorCode) {
+			$err = 'Last Refresh Failed with '.$y->ErrorCode;
+			print '<div class="containerbox">';
+			print '<i class="icon-attention-1 smallicon fixed"></i><div class="expand playlistrow2 error">'.$err.'</div>';
+			print '</div>';
+		}
 		print '<div class="whatdoicallthis">'.format_podcast_text($y->Description).'</div>';
 		if ($y->Subscribed == 1) {
 			print '<div class="containerbox bumpad">';

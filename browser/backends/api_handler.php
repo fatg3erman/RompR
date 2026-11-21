@@ -16,7 +16,11 @@ if (
 	$method = $params['method'];
 
 	logger::debug('APIHANDLER', print_r($params, true));
-	$module::$method($params['params'], true);
+
+	$m = new $module();
+	$m->$method($params['params'], true);
+
+	// $module::$method($params['params'], true);
 
 } else {
 	logger::warn('APIHANDLER', 'Bad Request', print_r($params, true));

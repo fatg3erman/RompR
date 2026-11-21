@@ -201,7 +201,6 @@ function carry_on_starting() {
 	setAvailableSearchOptions();
 	setChooserButtons();
 	coverscraper = new coverScraper(0, false, false, prefs.downloadart);
-	lastfm = new LastFM();
 	uiHelper.sourceControl(prefs.chooser);
 	if (prefs.get_player_param('mopidy_remote') || (prefs.collection_player != prefs.player_backend && prefs.collection_player != null)) {
 		$('[name="donkeykong"]').remove();
@@ -216,9 +215,13 @@ function carry_on_starting() {
 	snapcast.initialise();
 	startBackgroundInitTasks.doNextTask();
 
-	// Disable autocomplete for all text input elements, otherwise Chrome overrdies the background
-	// colour and background image with its own internal ones and there's nothing we can do in css
-	// to override it. What is happening to Chrome? They're the new Internet Explorer.
+	// This gets rid of the gradient at the top of the screen on iPadOS. This element start at 5px then
+	//  gets moved up one pixel at page load. Some genius worked it out.
+	//  https://www.reddit.com/r/PWA/comments/1w5mqj1/ios_27_beta_blurs_the_top_edge_of_installed_pwas/
+	requestAnimationFrame(() => requestAnimationFrame(() => {
+		document.getElementById('apple-twats').style.top = '4px'
+	}));
+
 	$(document).on('focus', 'input[type="text"]', function() {
 		$(this).attr('autocomplete', 'off');
 	});

@@ -172,20 +172,12 @@ jQuery.fn.fanoogleMenus = function() {
 	debug.log('FANOOGLE', 'Doing menus');
 	return this.each( function() {
 		var self = $(this);
-		// var old_display = null;
-		// if (!self.is(':visible')) {
-		// 	old_display = self.css('display');
-		// 	self.css({opacity: 0, display: 'block'});
-		// }
-
 		if (self.is(':visible')) {
 			var top = self.offset().top;
 			var ws = getWindowSize();
-			var avheight = ws.y - top;
+			var avheight = ws.y - top - $('#stupidroundedcorners').outerHeight(true);
 			self.css('max-height', avheight+'px');
 		}
-		// if (old_display !== null)
-		// 	self.css({opacity: '', display: old_display});
 	});
 }
 
@@ -815,6 +807,7 @@ var uiHelper = function() {
 
 		set_rounded_corner_buffer_size: function() {
 			set_css_variable('--stupid-rounded-corner-buffer-size', prefs.stupid_rounded_corner_buffer_size.toString()+'px');
+			set_css_variable('--apple-are-twats-height', prefs.apple_are_twats_height.toString()+'px');
 		},
 
 		ui_config_header: function(options) {

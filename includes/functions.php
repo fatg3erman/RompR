@@ -741,8 +741,11 @@ function rrmdir($path) {
 	rmdir($path);
 }
 
-function http_status_code_string($code)
-{
+function http_status_code_message($code) {
+	return "($code ".http_status_code_string($code).")";
+}
+
+function http_status_code_string($code) {
 	// Source: http://en.wikipedia.org/wiki/List_of_HTTP_status_codes
 
 	switch( $code )
@@ -1167,6 +1170,14 @@ function create_body_tag($base_class) {
 		print ' headertop';
 	}
 	print '">'."\n";
+
+	// This gets rid of the gradient at the top of the screen on iPadOS. This element start at 5px then
+	// gets moved up one pixel at page load. Some genius worked it out.
+	// https://www.reddit.com/r/PWA/comments/1w5mqj1/ios_27_beta_blurs_the_top_edge_of_installed_pwas/
+	print '<div id="apple-twats" aria-hidden="true"></div>'."\n";
+
+	print '<div id="top-padding-box"></div>'."\n";
+
 }
 
 function strip_track_name($thing) {
@@ -1231,6 +1242,19 @@ function metaphone_compare($search_term, $found_term, $match_distance = null) {
 		logger::core('METAPHONE', $new_found,'does not match',$new_search);
 		return false;
 	}
+}
+
+function getElementsByClass(&$parentNode, $tagName, $className) {
+	$nodes = array();
+	$childNodeList = $parentNode->getElementsByTagName($tagName);
+	for ($i = 0; $i < $childNodeList->length; $i++) {
+		$temp = $childNodeList->item($i);
+		if (stripos($temp->getAttribute('class'), $className) !== false) {
+			$nodes[]=$temp;
+		}
+	}
+
+	return $nodes;
 }
 
 ?>

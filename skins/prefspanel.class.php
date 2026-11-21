@@ -293,15 +293,23 @@ class prefspanel extends uibits {
 				'label' => language::gettext('config_headerbar')
 			]);
 
-			self::ui_textentry([
-				'label' => 'config_stupid_round_corners',
-				'type' => 'number',
-				'size' => 4,
-				'id' => 'stupid_rounded_corner_buffer_size'
-			]);
 		} else {
 			self::ui_checkbox(['id' => 'touch_help', 'label' => 'config_touch_help']);
 		}
+
+		self::ui_textentry([
+			'label' => 'config_apple_are_twats',
+			'type' => 'number',
+			'size' => 4,
+			'id' => 'apple_are_twats_height'
+		]);
+
+		self::ui_textentry([
+			'label' => 'config_stupid_round_corners',
+			'type' => 'number',
+			'size' => 4,
+			'id' => 'stupid_rounded_corner_buffer_size'
+		]);
 
 		self::prefs_mouse_options();
 

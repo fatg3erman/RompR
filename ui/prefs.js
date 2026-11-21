@@ -256,6 +256,7 @@ var prefs = function() {
 					break;
 
 				case 'stupid_rounded_corner_buffer_size':
+				case 'apple_are_twats_height':
 					callback = uiHelper.set_rounded_corner_buffer_size;
 					break;
 			}
@@ -938,6 +939,7 @@ var prefs = function() {
 		},
 
 		setTheme: function() {
+			// $('body').css('background-color', 'var(--apple-are-twats-colour');
 			clearTimeout(uichangetimer);
 			themeManager.teardown();
 			themeManager.init = emptyfunction;
@@ -978,6 +980,11 @@ var prefs = function() {
 				debug.error('PREFS','Error loading theme script',err);
 			}
 			loadBackgroundImages();
+			setTimeout(prefs.fuckoffapple, 1000);
+		},
+
+		fuckoffapple: function() {
+			// $('body').css('background-color', 'unset');
 		},
 
 		postUIChange: function() {

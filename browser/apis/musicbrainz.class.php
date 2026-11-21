@@ -1,11 +1,12 @@
 <?php
 
-class musicbrainz {
+class musicbrainz extends cache_handler {
 
-	const BASE_URL = 'http://musicbrainz.org/ws/2/';
-	const COVER_URL = 'http://coverartarchive.org/release/';
+	private const BASE_URL = 'http://musicbrainz.org/ws/2/';
+	public const COVER_URL = 'http://coverartarchive.org/release/';
 
-	private static $timer = 0;
+	protected const ERROR_TOKEN = 'musicbrainz_error';
+	private const NODATA = "{}";
 
 	// To this we need to add
 	// metadata
@@ -18,7 +19,7 @@ class musicbrainz {
 	// Note this needs to match the base data in info_musicbrainz.collection.populate()
 	// and naything we can't find MUST be returned as null or no triggers will fire
 
-	private static $retval = [
+	private $retval = [
 		'artistmeta' => [
 			'disambiguation' => null,
 			'musicbrainz' => [ 'musicbrainz_id' => null ],
@@ -69,28 +70,31 @@ class musicbrainz {
 		]
 	];
 
-	private static function request($url, $print_data) {
-		if (time() < self::$timer+1) {
-			sleep(1);
-		}
-		$cache = new cache_handler([
-			'url' => $url,
-			'cache' => 'musicbrainz',
-			'return_value' => !$print_data
+	public function __construct() {
+		parent::__construct([
+			'cache' => 'musicbrainz'
 		]);
-
-		$retval = $cache->get_cache_data();
-		// We must throttle requests to 1 per second, according to the terms of use
-		if ($cache->get_cache_status() === false)
-			self::$timer = time();
-
-		return $retval;
 	}
 
-	private static function create_url($uri, $params) {
+	private function request($url, $print_data) {
+		$this->set_url($url);
+		if (($result = $this->get_cache_data($print_data)) !== false) {
+			$result = $this->get_data();
+		}
+
+		return $result;
+	}
+
+	protected function check_return_code() {
+		// We must throttle requests to 1 per second, according to the terms of use
+		if ($this->get_cache_status() === false)
+			$this->timer = time();
+	}
+
+	private function create_url($uri, $params) {
 		$params['fmt'] = 'json';
 		unset($params['mbid']);
-		return  self::BASE_URL.$uri.'?'.http_build_query($params);
+		return  static::BASE_URL.$uri.'?'.http_build_query($params);
 	}
 
 	// $params
@@ -110,128 +114,151 @@ class musicbrainz {
 	// 	artist: trackmeta.artist
 	// },
 
-	public static function verify_data($params, $print_data) {
+	public function verify_data($params) {
 
 		// logger::debug('MUSICBRAINZ', print_r($params, true));
 
 		if ($params['artist']['name'] == '' && $params['album']['artist'] == 'Radio' && $params['track']['name'] == '') {
-			print json_encode(self::$retval);
+			$this->output_response(json_encode($this->retval), 200, JSON_TYPE);
 			exit(0);
 		}
 
 		if ($params['artist']['musicbrainz_id']) {
-			self::$retval['artistmeta']['musicbrainz']['musicbrainz_id'] = $params['artist']['musicbrainz_id'];
+			$this->retval['artistmeta']['musicbrainz']['musicbrainz_id'] = $params['artist']['musicbrainz_id'];
 		} else {
-			self::find_artist($params['artist']['name'], $params['album']['name'], $params['album']['artist'], $params['track']['name']);
+			$this->find_artist(
+				$params['artist']['name'],
+				$params['album']['name'],
+				$params['album']['artist'],
+				$params['track']['name']
+			);
 		}
 
-		if (self::$retval['artistmeta']['musicbrainz']['musicbrainz_id']) {
-			logger::debug('MUISCBRAINZ', 'Getting artist info for', self::$retval['artistmeta']['musicbrainz']['musicbrainz_id']);
-			self::$retval['metadata']['artist'][self::$retval['artistmeta']['musicbrainz']['musicbrainz_id']] =
-				json_decode(self::artist_getinfo(['mbid' => self::$retval['artistmeta']['musicbrainz']['musicbrainz_id']], false), true);
-			self::$retval['albummeta']['musicbrainz']['releasegroup_id'] =
-				self::releasegroup_search(self::$retval['artistmeta']['musicbrainz']['musicbrainz_id'], $params['album']['name']);
+		if ($this->retval['artistmeta']['musicbrainz']['musicbrainz_id']) {
+			logger::debug('MUISCBRAINZ', 'Getting artist info for', $this->retval['artistmeta']['musicbrainz']['musicbrainz_id']);
+			$this->retval['metadata']['artist'][$this->retval['artistmeta']['musicbrainz']['musicbrainz_id']] =
+				json_decode(
+					$this->artist_getinfo(['mbid' => $this->retval['artistmeta']['musicbrainz']['musicbrainz_id']], false),
+					true
+				);
+			$this->retval['albummeta']['musicbrainz']['releasegroup_id'] =
+				$this->releasegroup_search(
+					$this->retval['artistmeta']['musicbrainz']['musicbrainz_id'],
+					$params['album']['name']
+				);
 		}
 
-		if (self::$retval['albummeta']['musicbrainz']['releasegroup_id']) {
-			logger::debug('MUSICBRAINZ', 'Getting Release Group info for', self::$retval['albummeta']['musicbrainz']['releasegroup_id']);
-			self::$retval['metadata']['album']['release_group'] =
-				json_decode(self::releasegroup_getinfo(['mbid' => self::$retval['albummeta']['musicbrainz']['releasegroup_id']], false), true);
+		if ($this->retval['albummeta']['musicbrainz']['releasegroup_id']) {
+			logger::debug('MUSICBRAINZ', 'Getting Release Group info for', $this->retval['albummeta']['musicbrainz']['releasegroup_id']);
+			$this->retval['metadata']['album']['release_group'] =
+				json_decode(
+					$this->releasegroup_getinfo(['mbid' => $this->retval['albummeta']['musicbrainz']['releasegroup_id']], false),
+					true
+				);
 		}
 
 		if (!$params['album']['musicbrainz_id']) {
 			// This will be the release ID, not the release group
-			$params['album']['musicbrainz_id'] = self::scan_release_group();
+			$params['album']['musicbrainz_id'] = $this->scan_release_group();
 		}
 
-		self::$retval['albummeta']['musicbrainz']['musicbrainz_id'] = $params['album']['musicbrainz_id'];
-		if (self::$retval['albummeta']['musicbrainz']['musicbrainz_id']) {
-			logger::debug('MUSICBRAINZ', 'Getting Album Release info for',self::$retval['albummeta']['musicbrainz']['musicbrainz_id']);
-			self::$retval['metadata']['album']['release'][self::$retval['albummeta']['musicbrainz']['musicbrainz_id']] =
-				json_decode(self::album_getinfo(['mbid' => self::$retval['albummeta']['musicbrainz']['musicbrainz_id']], false), true);
+		$this->retval['albummeta']['musicbrainz']['musicbrainz_id'] = $params['album']['musicbrainz_id'];
+		if ($this->retval['albummeta']['musicbrainz']['musicbrainz_id']) {
+			logger::debug('MUSICBRAINZ', 'Getting Album Release info for',$this->retval['albummeta']['musicbrainz']['musicbrainz_id']);
+			$this->retval['metadata']['album']['release'][$this->retval['albummeta']['musicbrainz']['musicbrainz_id']] =
+				json_decode(
+					$this->album_getinfo(['mbid' => $this->retval['albummeta']['musicbrainz']['musicbrainz_id']], false),
+					true
+				);
 		}
 
 		if (!$params['track']['musicbrainz_id']) {
-			if (self::$retval['metadata']['album']['release'] == null || self::$retval['albummeta']['musicbrainz']['musicbrainz_id'] == null) {
-				$params['track']['musicbrainz_id'] = self::recording_search($params['track']['name'], self::$retval['artistmeta']['musicbrainz']['musicbrainz_id']);
+			if ($this->retval['metadata']['album']['release'] == null || $this->retval['albummeta']['musicbrainz']['musicbrainz_id'] == null) {
+				$params['track']['musicbrainz_id'] = $this->recording_search(
+					$params['track']['name'],
+					$this->retval['artistmeta']['musicbrainz']['musicbrainz_id']
+				);
 			} else {
-				$params['track']['musicbrainz_id'] = self::track_search($params['track']['name']);
+				$params['track']['musicbrainz_id'] = $this->track_search($params['track']['name']);
 			}
 		}
 
-		self::$retval['trackmeta']['musicbrainz']['musicbrainz_id'] = $params['track']['musicbrainz_id'];
-		if (self::$retval['trackmeta']['musicbrainz']['musicbrainz_id']) {
-			logger::debug('MUSICBRAINZ', 'Getting recording info for',self::$retval['trackmeta']['musicbrainz']['musicbrainz_id']);
-			self::$retval['metadata']['track']['recording'] =
-				json_decode(self::track_getinfo(['mbid' => self::$retval['trackmeta']['musicbrainz']['musicbrainz_id']], false), true);
-			self::find_work_data();
+		$this->retval['trackmeta']['musicbrainz']['musicbrainz_id'] = $params['track']['musicbrainz_id'];
+		if ($this->retval['trackmeta']['musicbrainz']['musicbrainz_id']) {
+			logger::debug('MUSICBRAINZ', 'Getting recording info for',$this->retval['trackmeta']['musicbrainz']['musicbrainz_id']);
+			$this->retval['metadata']['track']['recording'] =
+				json_decode(
+					$this->track_getinfo(['mbid' => $this->retval['trackmeta']['musicbrainz']['musicbrainz_id']], false),
+					true
+				);
+			$this->find_work_data();
 		}
 
-		self::scrape_artist_links($params['language']);
-		self::scrape_album_links($params['language']);
-		self::scrape_track_links($params['language']);
+		$this->scrape_artist_links($params['language']);
+		$this->scrape_album_links($params['language']);
+		$this->scrape_track_links($params['language']);
 
-		print json_encode(self::$retval);
+		$this->output_response(json_encode($this->retval), null, JSON_TYPE);
 
 	}
 
-	private static function scrape_artist_links($language) {
-		if (self::$retval['artistmeta']['musicbrainz']['musicbrainz_id'] !== null) {
+	private function scrape_artist_links($language) {
+		if ($this->retval['artistmeta']['musicbrainz']['musicbrainz_id'] !== null) {
 			logger::debug('MUSICBRAINZ', 'Scraping artst data');
-			self::scan_for_links(
-				self::$retval['artistmeta'],
-				self::$retval['metadata']['artist'][self::$retval['artistmeta']['musicbrainz']['musicbrainz_id']],
+			$this->scan_for_links(
+				$this->retval['artistmeta'],
+				$this->retval['metadata']['artist'][$this->retval['artistmeta']['musicbrainz']['musicbrainz_id']],
 				$language,
 				'artist'
 			);
 		}
 	}
 
-	private static function scrape_album_links($language) {
+	private function scrape_album_links($language) {
 		// Prioritise releasegroup over release, but scan both
-		if (self::$retval['metadata']['album']['release'] !== null) {
+		if ($this->retval['metadata']['album']['release'] !== null) {
 			logger::debug('MUSICBRAINZ', 'Scraping Album Release Info');
-			self::scan_for_links(
-				self::$retval['albummeta'],
-				self::$retval['metadata']['album']['release'][self::$retval['albummeta']['musicbrainz']['musicbrainz_id']],
+			$this->scan_for_links(
+				$this->retval['albummeta'],
+				$this->retval['metadata']['album']['release'][$this->retval['albummeta']['musicbrainz']['musicbrainz_id']],
 				$language,
 				'album'
 			);
 		}
 
-		if (self::$retval['metadata']['album']['release_group'] !== null) {
+		if ($this->retval['metadata']['album']['release_group'] !== null) {
 			logger::debug('MUSICBRAINZ', 'Scraping Album Release Group Info');
-			self::scan_for_links(
-				self::$retval['albummeta'],
-				self::$retval['metadata']['album']['release_group'],
+			$this->scan_for_links(
+				$this->retval['albummeta'],
+				$this->retval['metadata']['album']['release_group'],
 				$language,
 				'album'
 			);
 		}
 	}
 
-	private static function scrape_track_links($language) {
-		if (self::$retval['metadata']['track']['recording'] !== null) {
+	private function scrape_track_links($language) {
+		if ($this->retval['metadata']['track']['recording'] !== null) {
 			logger::debug('MUSICBRAINZ', 'Scraping Track Recording Info');
-			self::scan_for_links(
-				self::$retval['trackmeta'],
-				self::$retval['metadata']['track']['recording'],
+			$this->scan_for_links(
+				$this->retval['trackmeta'],
+				$this->retval['metadata']['track']['recording'],
 				$language,
 				'track'
 			);
 		}
-		if (self::$retval['metadata']['track']['work'] !== null) {
+		if ($this->retval['metadata']['track']['work'] !== null) {
 			logger::debug('MUSICBRAINZ', 'Scraping Track Work Info');
-			self::scan_for_links(
-				self::$retval['trackmeta'],
-				self::$retval['metadata']['track']['work'],
+			$this->scan_for_links(
+				$this->retval['trackmeta'],
+				$this->retval['metadata']['track']['work'],
 				$language,
 				'track'
 			);
 		}
 	}
 
-	private static function scan_for_links(&$destination, &$data, $language, $type) {
+	private function scan_for_links(&$destination, &$data, $language, $type) {
 
 		logger::log('MUSICBRAINZ', 'Scanning For Links For', $type);
 
@@ -244,7 +271,7 @@ class musicbrainz {
 
 		$wikidata = null;
 
-		$destination['wikipedia']['link'] = self::get_wikipedia_link($data['relations'], $language);
+		$destination['wikipedia']['link'] = $this->get_wikipedia_link($data['relations'], $language);
 
 		foreach ($data['relations'] as $relation) {
 
@@ -290,7 +317,8 @@ class musicbrainz {
 			if (preg_match('/(Q\d+)/', $wikidata, $matches)) {
 				logger::debug('MUSICBRAINZ', 'Using Wikidata link to get more info',$matches[1]);
 
-				$links = wikidata::get_links($matches[1], $type, $language);
+				$wd = new wikidata();
+				$links = $wd->get_links($matches[1], $type, $language);
 
 				if ($destination['wikipedia']['link'] == null) {
 					logger::trace('MUSICBRAINZ', 'Updating Wikipedia Link', $links['wikipedia']);
@@ -327,7 +355,7 @@ class musicbrainz {
 
 	}
 
-	private static function find_first_non_null($w) {
+	private function find_first_non_null($w) {
 		foreach ($w as $k => $v) {
 			if ($v !== null) {
 				logger::debug('MUSICBRAINZ', 'Using',$k,$v,'as wikipedia link');
@@ -337,7 +365,7 @@ class musicbrainz {
 		return null;
 	}
 
-	private static function get_wikipedia_link(&$relations, $language) {
+	private function get_wikipedia_link(&$relations, $language) {
 		$wikilinks = [
 			'user' => null,
 			'english' => null,
@@ -354,17 +382,17 @@ class musicbrainz {
 				}
 			}
 		}
-		return self::find_first_non_null($wikilinks);
+		return $this->find_first_non_null($wikilinks);
 	}
 
-	private static function find_artist($artistname, $album, $albumartist, $track) {
+	private function find_artist($artistname, $album, $albumartist, $track) {
 		$candidate = null;
 		foreach ([$artistname, $albumartist] as $aname) {
 			if ($aname =='Radio')
 				continue;
 
 			logger::debug('MYUSICBRAINZ', 'Searching for Artist', $aname);
-			$artist_list = self::artist_search($aname);
+			$artist_list = $this->artist_search($aname);
 			// self::$retval['artistsearch'] = $artist_list;
 			if (!array_key_exists('artists', $artist_list))
 				continue;
@@ -374,10 +402,10 @@ class musicbrainz {
 					// We've found a matching artist, now let's get its releases to see if there's a matching album
 					// - that way we know we've got the correct artist.
 					if ($album) {
-						$releasegroup = self::releasegroup_search($artist['id'], $album);
+						$releasegroup = $this->releasegroup_search($artist['id'], $album);
 						if ($releasegroup !== null) {
 							logger::debug('MUSICBRAINZ', 'Found ID for',$aname,'with matching release group',$album, $artist['id']);
-							self::$retval['artistmeta']['musicbrainz']['musicbrainz_id'] = $artist['id'];
+							$this->retval['artistmeta']['musicbrainz']['musicbrainz_id'] = $artist['id'];
 							return;
 						}
 					} else {
@@ -385,10 +413,10 @@ class musicbrainz {
 							$candidate = $artist['id'];
 
 						logger::debug('MUSICBRAINZ', 'Checking artist ID by matching recordings');
-						$check = self::recording_search($track, $artist['id']);
+						$check = $this->recording_search($track, $artist['id']);
 						if ($check !== null) {
 							logger::debug('MUSICBRAINZ', 'Found ID for artist by checking recordings', $artist['id']);
-							self::$retval['artistmeta']['musicbrainz']['musicbrainz_id'] = $artist['id'];
+							$this->retval['artistmeta']['musicbrainz']['musicbrainz_id'] = $artist['id'];
 							return;
 						}
 					}
@@ -397,10 +425,10 @@ class musicbrainz {
 		}
 		// Return the first one we found, if anything.
 		logger::debug('MUSIBRAINZ', 'Returning first candidate match', $candidate);
-		self::$retval['artistmeta']['musicbrainz']['musicbrainz_id'] = $candidate;
+		$this->retval['artistmeta']['musicbrainz']['musicbrainz_id'] = $candidate;
 	}
 
-	private static function recording_search($title, $artistid) {
+	private function recording_search($title, $artistid) {
 		// We can't possibly search all recordings since some tracks have thousands, but we can attempt to find
 		// a match in the first few, which is better then nothing.
 		if ($artistid === null)
@@ -410,54 +438,51 @@ class musicbrainz {
 		$params['offset'] = 0;
 		$params['query'] = $title;
 		$tries = 3;
-
-		// self::$retval['tracksearch'] = [];
-
 		logger::debug('MUSICBRAINZ', 'Searching for recording',$title,'by artist',$artistid);
 		do {
-			$r = json_decode(self::request(self::create_url('recording', $params), false), true);
-
-			// self::$retval['tracksearch'][] = $r;
-
-			$gcount = $r['count'];
-			foreach ($r['recordings'] as $i => $recording) {
-				// logger::trace('MUSICBRAINZ', $i,$recording['title']);
-				if (metaphone_compare($title, $recording['title'])) {
-					if (!array_key_exists('video', $recording) || $recording['video'] !== true) {
-						foreach ($recording['artist-credit'] as $credit) {
-							// logger::debug('MUSICBRAINZ', 'Artist is',$credit['artist']['id'],$credit['artist']['name']);
-							if ($credit['artist']['id'] == $artistid) {
-								logger::debug('MUSICBRAINZ', 'Found recording id',$recording['id']);
-								return $recording['id'];
+			if ($this->request($this->create_url('recording', $params), false)) {
+				$r = json_decode($this->get_data(), true);
+				$gcount = $r['count'];
+				foreach ($r['recordings'] as $i => $recording) {
+					// logger::trace('MUSICBRAINZ', $i,$recording['title']);
+					if (metaphone_compare($title, $recording['title'])) {
+						if (!array_key_exists('video', $recording) || $recording['video'] !== true) {
+							foreach ($recording['artist-credit'] as $credit) {
+								// logger::debug('MUSICBRAINZ', 'Artist is',$credit['artist']['id'],$credit['artist']['name']);
+								if ($credit['artist']['id'] == $artistid) {
+									logger::debug('MUSICBRAINZ', 'Found recording id',$recording['id']);
+									return $recording['id'];
+								}
 							}
 						}
 					}
 				}
+				$params['offset'] += count($r['recordings']);
+				$tries--;
+				// logger::debug('MUSICBRAINZ', 'Count is',$gcount,'Current is',count($retval['release-groups']));
+			} else {
+				$tries = 0;
 			}
-			$params['offset'] += count($r['recordings']);
-			$tries--;
-			// logger::debug('MUSICBRAINZ', 'Count is',$gcount,'Current is',count($retval['release-groups']));
 		} while ($tries >= 0 && $params['offset'] < $gcount);
 		return null;
 	}
 
-	private static function artist_search($artist) {
+	private function artist_search($artist) {
 		$query = [
 			'query'		=> $artist,
 			'limit'		=> 100,
 			'offset'	=> 0
 		];
-		$searchresult = self::request(self::create_url('artist/', $query), false);
-		$r = json_decode($searchresult, true);
-		if ($r) {
-			return $r;
-		} else {
-			return [];
+		if ($this->request($this->create_url('artist/', $query), false)) {
+			$r = json_decode($this->get_data(), true);
+			if ($r)
+				return $r;
 		}
+		return [];
 	}
 
-	private static function releasegroup_search($artistid, $album) {
-		$release_groups = self::artist_releases(['mbid' => $artistid], false);
+	private function releasegroup_search($artistid, $album) {
+		$release_groups = $this->artist_releases(['mbid' => $artistid], false);
 		if (array_key_exists('release-groups', $release_groups)) {
 			foreach ($release_groups['release-groups'] as $release) {
 				if (metaphone_compare($album, $release['title'])) {
@@ -470,16 +495,16 @@ class musicbrainz {
 		return null;
 	}
 
-	private static function scan_release_group() {
-		if (self::$retval['metadata']['album']['release_group'] == null)
+	private function scan_release_group() {
+		if ($this->retval['metadata']['album']['release_group'] == null)
 			return null;
 
 		// Return the first release id, since we don't know which one it is
-		return self::$retval['metadata']['album']['release_group']['releases'][0]['id'];
+		return $this->retval['metadata']['album']['release_group']['releases'][0]['id'];
 	}
 
-	private static function track_search($name) {
-		foreach (self::$retval['metadata']['album']['release'][self::$retval['albummeta']['musicbrainz']['musicbrainz_id']]['media'] as $medium) {
+	private function track_search($name) {
+		foreach ($this->retval['metadata']['album']['release'][$this->retval['albummeta']['musicbrainz']['musicbrainz_id']]['media'] as $medium) {
 			foreach ($medium['tracks'] as $track) {
 				if (metaphone_compare($name, $track['title'])) {
 					logger::debug('MUSICBRAINZ', 'Found recording ID for', $name, $track['recording']['id']);
@@ -487,38 +512,39 @@ class musicbrainz {
 				}
 			}
 		}
-
 		return null;
 	}
 
-	private static function find_work_data() {
-		if (self::$retval['metadata']['track']['recording'] == null)
+	private function find_work_data() {
+		if ($this->retval['metadata']['track']['recording'] == null)
 			return null;
 
-		if (!array_key_exists('relations', self::$retval['metadata']['track']['recording']))
+		if (!array_key_exists('relations', $this->retval['metadata']['track']['recording']))
 			return null;
 
-		foreach (self::$retval['metadata']['track']['recording']['relations'] as $relation) {
+		foreach ($this->retval['metadata']['track']['recording']['relations'] as $relation) {
 			if ($relation['target-type'] == 'work') {
 				logger::debug('MUSICBRAINZ', 'Found Work ID for track',$relation['work']['id']);
-				self::$retval['metadata']['track']['work'] = json_decode(self::work_getinfo(['mbid' => $relation['work']['id']], false), true);
+				$this->retval['metadata']['track']['work'] = json_decode($this->work_getinfo(['mbid' => $relation['work']['id']], false), true);
 				break;
 			}
 		}
 	}
 
-	public static function artist_getinfo($params, $print_data) {
+	public function artist_getinfo($params, $print_data) {
 
 		//
 		// params:
 		//		mbid 	=> artist's MusicBrainz ID
 		//
-
 		$params['inc'] = 'aliases tags ratings release-groups artist-rels label-rels url-rels release-group-rels annotation';
-		return  self::request( self::create_url('artist/'.$params['mbid'], $params), $print_data);
+		return $this->request(
+			$this->create_url('artist/'.$params['mbid'], $params),
+			$print_data
+		);
 	}
 
-	public static function artist_releases($params, $print_data) {
+	public function artist_releases($params, $print_data) {
 
 		//
 		// params:
@@ -533,22 +559,25 @@ class musicbrainz {
 		$params['artist'] = $params['mbid'];
 		$tries = 10;
 		do {
-			$r = json_decode(self::request( self::create_url('release-group', $params), false), true);
-			$gcount = $r['release-group-count'];
-			$retval['release-groups'] = array_merge($retval['release-groups'], $r['release-groups']);
-			$params['offset'] += count($r['release-groups']);
-			$tries--;
-			// logger::debug('MUSICBRAINZ', 'Count is',$gcount,'Current is',count($retval['release-groups']));
+			if ($this->request($this->create_url('release-group', $params), false)) {
+				$r = json_decode($this->get_data(), true);
+				$gcount = $r['release-group-count'];
+				$retval['release-groups'] = array_merge($retval['release-groups'], $r['release-groups']);
+				$params['offset'] += count($r['release-groups']);
+				$tries--;
+			} else {
+				$tries = 0;
+			}
 		} while ($tries >= 0 && count($retval['release-groups']) < $gcount);
 
 		if ($print_data) {
-			print json_encode($retval);
+			$this->output_response(json_encode($retval), null, JSON_TYPE);
 		} else {
 			return $retval;
 		}
 	}
 
-	public static function album_getinfo($params, $print_data) {
+	public function album_getinfo($params, $print_data) {
 
 		//
 		// params:
@@ -556,29 +585,35 @@ class musicbrainz {
 		//
 
 		$params['inc'] = 'annotation tags ratings artists labels recordings release-groups artist-credits url-rels release-group-rels recording-rels artist-rels';
-		return  self::request( self::create_url('release/'.$params['mbid'], $params), $print_data);
+		return $this->request(
+			$this->create_url('release/'.$params['mbid'], $params),
+			$print_data
+		);
 	}
 
-	public static function album_getcover($params, $print_data) {
+	public function album_getcover($params, $print_data) {
 
 		//
 		// params:
 		//		mbid 	=> album MusicBrainz ID
 		//
-		return  self::request( self::COVER_URL.$params['mbid'].'/', $print_data);
+		return $this->request(static::COVER_URL.$params['mbid'].'/', $print_data);
 	}
 
-	public static function album_getreleases($params, $print_data) {
+	public function album_getreleases($params, $print_data) {
 
 		//
 		// params:
 		//		mbid 	=> album MusicBrainz ID
 		//
 		$params['inc'] = 'release-groups';
-		return  self::request( self::create_url('release/'.$params['mbid'], $params), $print_data);
+		return $this->request(
+			$this->create_url('release/'.$params['mbid'], $params),
+			$print_data
+		);
 	}
 
-	public static function releasegroup_getinfo($params, $print_data) {
+	public function releasegroup_getinfo($params, $print_data) {
 
 		//
 		// params:
@@ -586,11 +621,13 @@ class musicbrainz {
 		//
 
 		$params['inc'] = 'artists releases artist-rels label-rels url-rels';
-		return  self::request( self::create_url('release-group/'.$params['mbid'], $params), $print_data);
-
+		return $this->request(
+			$this->create_url('release-group/'.$params['mbid'], $params),
+			$print_data
+		);
 	}
 
-	public static function track_getinfo($params, $print_data) {
+	public function track_getinfo($params, $print_data) {
 
 		//
 		// params:
@@ -598,11 +635,13 @@ class musicbrainz {
 		//
 
 		$params['inc'] = 'annotation tags ratings releases url-rels work-rels release-rels release-group-rels artist-rels label-rels recording-rels';
-		return  self::request( self::create_url('recording/'.$params['mbid'], $params), $print_data);
-
+		return  $this->request(
+			$this->create_url('recording/'.$params['mbid'], $params),
+			$print_data
+		);
 	}
 
-	public static function work_getinfo($params, $print_data) {
+	public function work_getinfo($params, $print_data) {
 
 		//
 		// params:
@@ -610,7 +649,7 @@ class musicbrainz {
 		//
 
 		$params['inc'] = 'annotation tags ratings url-rels artist-rels';
-		return  self::request( self::create_url('work/'.$params['mbid'], $params), $print_data);
+		return $this->request($this->create_url('work/'.$params['mbid'], $params), $print_data);
 
 	}
 

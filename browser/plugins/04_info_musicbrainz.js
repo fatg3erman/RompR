@@ -424,7 +424,7 @@ var info_musicbrainz = function() {
 		debug.trace(medebug,"Getting Cover Art");
 		if (albummeta.coverart === undefined) {
 			debug.trace(medebug," ... retrieivng data");
-			musicbrainz.album.getCoverArt(
+			musicbrainz.album_getCoverArt(
 				albummeta.musicbrainz_id,
 				albumobj.coverResponseHandler,
 				albumobj.coverResponseHandler
@@ -713,6 +713,9 @@ var info_musicbrainz = function() {
 				parent.updateData(mb_failure_data, artistmeta);
 				parent.updateData(mb_failure_data, albummeta);
 				parent.updateData(mb_failure_data, trackmeta);
+				self.artist.doBrowserUpdate(data);
+				self.album.doBrowserUpdate(data);
+				self.track.doBrowserUpdate(data);
 			}
 
 			this.handleClick = function(source, element, event) {
@@ -771,7 +774,7 @@ var info_musicbrainz = function() {
 				debug.debug(medebug,parent.nowplayingindex,"Getting data for artist with ID",id);
 				if (artistmeta.musicbrainz[id] === undefined) {
 					debug.debug(medebug,parent.nowplayingindex," ... retrieivng data");
-					musicbrainz.artist.getInfo(
+					musicbrainz.artist_getInfo(
 						id,
 						self.artist.extraResponseHandler,
 						self.artist.extraResponseHandler
@@ -807,7 +810,7 @@ var info_musicbrainz = function() {
 				debug.debug(medebug,parent.nowplayingindex,"Looking for release info with id",id,target);
 				if (artistmeta.musicbrainz[target] === undefined) {
 					debug.debug(medebug,"  ... retreiving them");
-					musicbrainz.artist.getReleases(
+					musicbrainz.artist_getReleases(
 						id,
 						target,
 						self.artist.releaseResponseHandler,

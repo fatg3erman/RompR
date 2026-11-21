@@ -310,6 +310,8 @@ print '<i title="'.language::gettext('button_plugins').'" class="icon-menu topim
 
 </div>
 
+<div id="stupidroundedcorners"></div>
+
 <!-- Floating Add tags Popup -->
 
 <div id="tagadder" class="dropmenu dropshadow mobmenu widemenu">

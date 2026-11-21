@@ -18,7 +18,7 @@ var info_lyrics = function() {
 			function formatLyrics(data) {
 				debug.trace("LYRICS PLUGIN","Formatting Lyrics", data);
 				if (data.error) {
-					return '<div class="lyrics"><h3 align=center>'+language.gettext("lyrics_nonefound")+'</h3><p>'+data.error+'</p></div>';
+					return '<div class="lyrics"><h3 align=center>'+data.error+'</h3></div>';
 				} else if (data.instrumental) {
 					return '<h3 align=center>'+language.gettext("lyrics_instrumental")+'</h3>';
 				} else if (

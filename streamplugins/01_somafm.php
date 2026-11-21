@@ -28,10 +28,11 @@ class somafmplugin {
 		// NB Don't use the cache, it fucks up 'Last Played'
 		$cache = new cache_handler([
 			'url' => "http://api.somafm.com/channels.xml",
-			'cache' => null,
-			'return_value' => true
+			'cache' => null
 		]);
-		$this->doAllStations($cache->get_cache_data());
+		if ($cache->get_cache_data(false)) {
+			$this->doAllStations($cache->get_data());
+		}
 	}
 
 	// -- Private Functions -- //

@@ -320,7 +320,7 @@ var info_lastfm = function() {
 						} else {
 							artistmeta.lastfm.layout = new info_sidebar_layout({title: artistmeta.name, type: 'artist', source: me});
 							debug.debug(medebug,parent.nowplayingindex,"artist is populating",artistmeta.name);
-							lastfm.artist.getInfo( {artist: artistmeta.name},
+							lastfm.artist_getInfo( {artist: artistmeta.name},
 													this.lfmResponseHandler,
 													this.lfmResponseHandler
 							);
@@ -356,6 +356,14 @@ var info_lastfm = function() {
 						self.artist.doBrowserUpdate();
 					},
 
+					got_artist_image: function(response) {
+						artistmeta.lastfm.layout.add_main_image(response);
+					},
+
+					not_artist_image: function(data) {
+
+					},
+
 					tryForAllmusicImage: function() {
 						if (artistmeta.lastfm.done_image || artistmeta.allmusic.link == null || artistmeta.allmusic.link == '') {
 							return;
@@ -368,25 +376,11 @@ var info_lastfm = function() {
 								},
 								artistmeta
 							);
-							debug.log(medebug,"Getting allmusic image from",artistmeta.allmusic.link);
-							fetch(
-								'browser/backends/getambio.php',
-								{
-									signal: AbortSignal.timeout(60000),
-									cache: 'no-store',
-									method: 'POST',
-									priority: 'low',
-									body: JSON.stringify({artistimage: artistmeta.allmusic.link})
-								}
-							).then(async function(response) {
-								if (response.ok) {
-									debug.log(medebug,"Got Allmusic Image", response);
-									var data = await response.text();
-									artistmeta.lastfm.layout.add_main_image(data);
-								} else {
-									debug.log(medebug, 'Unable to find AllMusic image link', response);
-								}
-							});
+							allmusic.get_artist_image(
+								artistmeta.allmusic.link,
+								self.artist.got_artist_image,
+								self.artist.not_artist_image
+							);
 						} catch (err) {
 							debug.log(medebug, 'Unable to find AllMusic image link', err);
 							// Causes too much discogs traffic
@@ -424,7 +418,7 @@ var info_lastfm = function() {
 							if (artistmeta.musicbrainz_id != "") {
 								options.mbid = artistmeta.musicbrainz_id;
 							}
-							lastfm.artist.getTags(
+							lastfm.artist_getTags(
 								options,
 								self.artist.gotUserTags,
 								self.artist.somethingfailed
@@ -447,7 +441,7 @@ var info_lastfm = function() {
 
 					addtags: function(tags) {
 						$("#tagaddartist").makeSpinner();
-						lastfm.artist.addTags({ artist: self.artist.name(),
+						lastfm.artist_addTags({ artist: self.artist.name(),
 												tags: tags},
 												self.justaddedtags,
 												self.tagAddFailed
@@ -456,7 +450,7 @@ var info_lastfm = function() {
 
 					removetags: function(tags) {
 						$("#tagaddartist").makeSpinner();
-						lastfm.artist.removeTag({artist: self.artist.name(),
+						lastfm.artist_removeTag({artist: self.artist.name(),
 												tag: tags},
 												self.justaddedtags,
 												self.tagAddFailed
@@ -472,12 +466,12 @@ var info_lastfm = function() {
 					populate: function() {
 						albummeta.lastfm.layout = new info_sidebar_layout({title: albummeta.name, type: 'album', source: me});
 						if (parent.playlistinfo.type == 'stream') {
-							lastfm.artist.getInfo({  artist: albummeta.name },
+							lastfm.artist._getInfo({  artist: albummeta.name },
 												this.lfmArtistResponseHandler,
 												this.lfmArtistResponseHandler );
 
 						} else {
-							lastfm.album.getInfo({  artist: getSearchArtist(),
+							lastfm.album_getInfo({  artist: getSearchArtist(),
 													album: albummeta.name},
 												this.lfmResponseHandler,
 												this.lfmResponseHandler );
@@ -543,7 +537,7 @@ var info_lastfm = function() {
 							// if (albummeta.musicbrainz_id != "" && albummeta.musicbrainz_id != null) {
 							// 	options.mbid = albummeta.musicbrainz_id;
 							// }
-							lastfm.album.getTags(
+							lastfm.album_getTags(
 								options,
 								self.album.gotUserTags,
 								self.album.somethingfailed
@@ -566,7 +560,7 @@ var info_lastfm = function() {
 
 					addtags: function(tags) {
 						$("#tagaddalbum").makeSpinner();
-						lastfm.album.addTags({  artist: getSearchArtist(),
+						lastfm.album_addTags({  artist: getSearchArtist(),
 												album: self.album.name(),
 												tags: tags},
 											self.justaddedtags,
@@ -576,7 +570,7 @@ var info_lastfm = function() {
 
 					removetags: function(tags) {
 						$("#tagaddalbum").makeSpinner();
-						lastfm.album.removeTag({    artist: getSearchArtist(),
+						lastfm.album_removeTag({    artist: getSearchArtist(),
 													album: self.album.name(),
 													tag: tags},
 											self.justaddedtags,
@@ -596,7 +590,7 @@ var info_lastfm = function() {
 						} else {
 							trackmeta.lastfm.layout = new info_sidebar_layout({title: trackmeta.name, type: 'track', source: me});
 							debug.debug(medebug,parent.nowplayingindex,"Getting last.fm data for track",trackmeta.name);
-							lastfm.track.getInfo( { artist: getSearchArtist(), track: trackmeta.name },
+							lastfm.track_getInfo( { artist: getSearchArtist(), track: trackmeta.name },
 													this.lfmResponseHandler,
 													this.lfmResponseHandler );
 						}
@@ -643,7 +637,7 @@ var info_lastfm = function() {
 							// if (trackmeta.musicbrainz_id != "" && trackmeta.musicbrainz_id != null) {
 							// 	options.mbid = trackmeta.musicbrainz_id;
 							// }
-							lastfm.track.getTags(
+							lastfm.track_getTags(
 								options,
 								self.track.gotUserTags,
 								self.track.somethingfailed,
@@ -665,8 +659,8 @@ var info_lastfm = function() {
 
 					addtags: function(tags) {
 						$("#tagaddtrack").makeSpinner();
-						lastfm.track.addTags({  artist: self.artist.name(),
-												track: self.track.name(),
+						lastfm.track_addTags({  artist: self.artist.name(),
+												track: self.track.lasname(),
 												tags: tags},
 											self.justaddedtags,
 											self.tagAddFailed
@@ -676,7 +670,7 @@ var info_lastfm = function() {
 					removetags: function(tags) {
 						if (findTag2(tags, trackmeta.lastfm.user_tag_table)) {
 							$("#tagaddtrack").makeSpinner();
-							lastfm.track.removeTag({    artist: self.artist.name(),
+							lastfm.track_removeTag({    artist: self.artist.name(),
 														track: self.track.name(),
 														tag: tags},
 												self.justaddedtags,
@@ -688,16 +682,16 @@ var info_lastfm = function() {
 					},
 
 					love: function() {
-						lastfm.track.love({ track: self.track.name(), artist: self.artist.name() }, self.track.donelove);
+						lastfm.track_love({ track: self.track.name(), artist: self.artist.name() }, self.track.donelove);
 					},
 
 					unlove: function(callback) {
-						lastfm.track.unlove({ track: self.track.name(), artist: self.artist.name() }, self.track.donelove);
+						lastfm.track_unlove({ track: self.track.name(), artist: self.artist.name() }, self.track.donelove);
 					},
 
 					unloveifloved: function() {
 						if (trackmeta.lastfm.data.track.userloved == 1) {
-							self.track.unlove();
+							self.track_unlove();
 						}
 					},
 
@@ -706,7 +700,7 @@ var info_lastfm = function() {
 							// Rather than re-get all the details, we can just edit the track data directly.
 							trackmeta.lastfm.data.track.userloved = 1;
 							if (prefs.autotagname != '') {
-								self.track.addtags(prefs.autotagname);
+								self.track_addtags(prefs.autotagname);
 								if (prefs.synctags && parseInt(prefs.synclovevalue) > 0) {
 									parent.setMeta('set', 'Tags', [prefs.autotagname]);
 								}

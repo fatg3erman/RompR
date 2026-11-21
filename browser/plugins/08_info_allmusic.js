@@ -70,44 +70,28 @@ var info_allmusic = function() {
 
 					},
 
+					got_bio: function(data) {
+						artistmeta.allmusic.layout.finish(artistmeta.allmusic.link, null, data);
+					},
+
+					gotnobio: function() {
+						artistmeta.allmusic.layout.finish(artistmeta.allmusic.link, null, 'Could not find an Allmusic Biography');
+					},
+
 					tryForAllMusicBio: async function() {
 						if (artistmeta.allmusic.done_bio || artistmeta.allmusic.link === '') {
 							return;
 						}
 						artistmeta.allmusic.done_bio = true;
-						// if (artistmeta.allmusic.link === null) {
-						// 	artistmeta.allmusic.layout.finish(null, null, 'Could not find an Allmusic Biography');
-						// 	return;
-						// }
 						debug.debug(medebug,"Getting allmusic bio from",artistmeta.allmusic.link);
 						try {
-							fetch(
-								'browser/backends/getambio.php',
-								{
-									signal: AbortSignal.timeout(60000),
-									cache: 'no-store',
-									method: 'POST',
-									priority: 'low',
-									body: JSON.stringify({url: artistmeta.allmusic.link})
-								}
-							).then(async function(response) {
-								if (response.ok) {
-									debug.debug(medebug,"Got Allmusic Bio", response);
-									var data = await response.text();
-									artistmeta.allmusic.layout.finish(artistmeta.allmusic.link, null, data);
-								} else {
-									debug.trace(medebug, 'Unable to find AllMusic bio', response);
-									artistmeta.allmusic.layout.finish(artistmeta.allmusic.link, null, 'Could not find an Allmusic Biography');
-								}
-							});
+							allmusic.get_artist_bio(artistmeta.allmusic.link, self.artist.got_bio, self.artist.gotnobio);
 						} catch (err) {
 							debug.log(medebug,"Didn't Get Allmusic Bio",data);
-							artistmeta.allmusic.layout.finish(null, null, 'Could not find an Allmusic Biography');
+							self.artist.gotnobio();
 						}
 					}
-
 				}
-
 			}();
 
 			this.album = function() {
@@ -120,7 +104,14 @@ var info_allmusic = function() {
 							albummeta.allmusic.layout = new info_html_layout({title: albummeta.name, type: 'album', source: me});
 							self.album.tryForAllMusicBio();
 						}
+					},
 
+					got_bio: function(data) {
+						albummeta.allmusic.layout.finish(albummeta.allmusic.link, null, data);
+					},
+
+					gotnobio: function() {
+						albummeta.allmusic.layout.finish(albummeta.allmusic.link, null, 'Could not find an Allmusic Review');
 					},
 
 					tryForAllMusicBio: async function() {
@@ -130,41 +121,16 @@ var info_allmusic = function() {
 						albummeta.allmusic.done_bio = true;
 						debug.debug(medebug,"Getting allmusic review from",albummeta.allmusic.link);
 						try {
-							fetch(
-								'browser/backends/getambio.php',
-								{
-									signal: AbortSignal.timeout(60000),
-									cache: 'no-store',
-									method: 'POST',
-									priority: 'low',
-									body: JSON.stringify({albumurl: albummeta.allmusic.link})
-								}
-							).then(async function(response) {
-								if (response.ok) {
-									var data = await response.text();
-									debug.debug(medebug,"Got Allmusic review", data);
-									albummeta.allmusic.layout.finish(albummeta.allmusic.link, null, data);
-								} else {
-									debug.trace(medebug, 'Unable to find AllMusic review', response);
-									albummeta.allmusic.layout.finish(albummeta.allmusic.link, null, 'Could not find an Allmusic Review');
-								}
-							});
+							allmusic.get_album_bio(albummeta.allmusic.link, self.album.got_bio, self.album.gotnobio);
 						} catch (err) {
 							debug.log(medebug,"Didn't Get Allmusic Review",data);
-							albummeta.allmusic.layout.finish(null, null, 'Could not find an Allmusic Review');
+							self.album.gotnobio();
 						}
 					}
-
 				}
-
 			}();
-
-
 		}
-
 	}
-
-
 }();
 
 nowplaying.registerPlugin("allmusic", info_allmusic, "icon-allmusic", "button_infoallmusic");

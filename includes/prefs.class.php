@@ -209,7 +209,6 @@ class prefs {
 		'advsearchoptions_isopen' => false,
 		'podcastbuttons_isopen' => false,
 		"somafm_quality" => 'highest_available_quality',
-		"stupid_rounded_corner_buffer_size" => 0,
 		"skip_amount" => 10,
 		"fadetime" => 1,
 		"touch_help" => false
@@ -248,6 +247,8 @@ class prefs {
 		"sortresultsby" => 'sameas',
 		"actuallysortresultsby" => 'artist',
 		"headerbar_position" => 'bottom',
+		"stupid_rounded_corner_buffer_size" => 0,
+		"apple_are_twats_height" => 0,
 
 		"prefer_synced_lyrics" => false,
 

@@ -10,7 +10,7 @@
     --progress-bg-colour: rgba(0,0,0,0);
 
     --document-bg-colour: rgba(255,255,255,0.25);
-
+    --apple-are-twats-colour: rgba(142, 57, 109, 0.99);
 
 
 
@@ -61,6 +61,7 @@
     --infopane-border-top: none;
     --infopane-bg-colour: var(--document-bg-colour);
     --infopane-bg-image: none;
+    --error-colour: red;
 
 
     --infopane-header-bg-colour: var(--highlight-bg-colour);

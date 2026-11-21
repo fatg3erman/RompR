@@ -11,6 +11,7 @@
 
     --document-bg-colour: unset;
     --document-bg-image: url('themes/vellum-seamless-repeating-white.jpg');
+    --apple-are-twats-colour: rgba(229, 184, 143, 0.99);
 
 
 
@@ -63,6 +64,7 @@
     --infopane-bg-colour: unset;
     --infopane-bg-image: url('themes/vellum-seamless-repeating-white.jpg');
     --infopane-text-colour: unset;
+    --error-colour: red;
 
     --infopane-header-bg-colour: unset;
     --infopane-header-bg-image: url('themes/tanpaper.jpg');

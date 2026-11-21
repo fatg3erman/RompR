@@ -1000,6 +1000,7 @@ $.widget("rompr.floatingMenu", $.Widget, {
 $.widget('rompr.spotifyAlbumThing', {
 
 	options: {
+		id: null,
 		classes: 'spotify_album_masonry selecotron',
 		itemselector: 'spotify_album_masonry',
 		swapclass: 'spotify_album_masonry',

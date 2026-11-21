@@ -11,6 +11,7 @@
 
     --document-bg-colour: unset;
     --document-bg-image: radial-gradient(circle farthest-side at top left, yellow, orange, red);
+    --apple-are-twats-colour: rgba(255, 75, 1, 1);
 
 
 
@@ -57,6 +58,7 @@
     --configtitle-bg-colour: unset;
     --configtitle-bg-image: radial-gradient(circle farthest-side at top left, yellow, orange, red);
     --configtitle-border-bottom: none;
+    --error-colour: red;
 
     --infopane-border-top: none;
     --infopane-bg-colour: unset;

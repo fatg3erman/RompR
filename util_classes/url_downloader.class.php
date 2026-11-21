@@ -29,13 +29,13 @@ class url_downloader {
 	);
 
 	private $ch;
-	private $headerarray = [];
+	private $headerarray;
 	private $content;
 	private $info;
-	private $file;
-	private $cookies = [];
-	private $from_cache = false;
+	private $cookies;
 
+	protected $file;
+	protected $from_cache;
 	protected $options;
 
 	public function __construct($options) {
@@ -56,26 +56,47 @@ class url_downloader {
 			curl_setopt($this->ch, CURLOPT_PROXYUSERPWD, prefs::get_pref('proxy_user').':'.prefs::get_pref('proxy_password'));
 		}
 		curl_setopt($this->ch, CURLOPT_FOLLOWLOCATION, true);
+		curl_setopt($this->ch, CURLOPT_HEADERFUNCTION, [$this, 'handle_headers']);
+	}
+
+	private function init_request() {
 		if ($this->options['header']) {
 			curl_setopt($this->ch, CURLOPT_HTTPHEADER, $this->options['header']);
 		}
-		if ($this->options['postfields'] !== null) {
+		if (is_array($this->options['postfields']) && count($this->options['postfields']) > 0) {
 			$fields_string = http_build_query($this->options['postfields']);
 			curl_setopt($this->ch, CURLOPT_POST, count($this->options['postfields']));
 			curl_setopt($this->ch, CURLOPT_POSTFIELDS, $fields_string);
 		} else if ($this->options['jsondata'] !== null) {
 			curl_setopt($this->ch, CURLOPT_POST, true);
 			curl_setopt($this->ch, CURLOPT_POSTFIELDS, json_encode($this->options['jsondata']));
+		} else {
+			// logger::log("URL_DOWNLOADER", "Setting CURLOPT_POST to false");
+			curl_setopt($this->ch, CURLOPT_POST, false);
 		}
-		curl_setopt($this->ch, CURLOPT_HEADERFUNCTION, [$this, 'handle_headers']);
-		if ($this->options['url']) {
-			$this->set_url($this->options['url']);
-		}
+		curl_setopt($this->ch, CURLOPT_URL, $this->options['url']);
 
+		$this->headerarray = [];
+		$this->content = null;
+		$this->info = [];
+		$this->cookies = [];
+		$this->from_cache = false;
 	}
 
 	public function set_url($url) {
-		curl_setopt($this->ch, CURLOPT_URL, $this->options['url']);
+		$this->options['url'] = $url;
+	}
+
+	public function set_headers($header) {
+		$this->options['header'] = $header;
+	}
+
+	public function set_postfields($postfields) {
+		$this->options['postfields'] = $postfields;
+	}
+
+	public function set_jsondata($jsondata) {
+		$this->options['jsondata'] = $jsondata;
 	}
 
 	private function handle_headers($curl, $header) {
@@ -102,6 +123,8 @@ class url_downloader {
 		//
 
 		logger::debug("URL_DOWNLOADER", "Downloading",$this->options['url'],'to string');
+		$this->init_request();
+		curl_setopt($this->ch, CURLOPT_WRITEFUNCTION, null);
 		curl_setopt($this->ch, CURLOPT_RETURNTRANSFER, 1);
 		$this->content = curl_exec($this->ch);
 		return $this->get_final_info();
@@ -123,11 +146,11 @@ class url_downloader {
 		$this->from_cache = false;
 		logger::debug("URL_DOWNLOADER", "Downloading",$this->options['url']);
 		if ($this->file === null && $this->options['cache'] === null) {
+			logger::warn('URL_DOWNLOADER', 'WARNING - get_data_to_file() called with no file and no cache. Returning a string');
 			return $this->get_data_to_string();
 		} else if ($this->options['cache'] !== null) {
-			$this->file = $this->get_cache_file();
+			$this->file = $this->get_cache_filename();
 			if ($this->check_cache($this->file)) {
-				logger::debug("URL_DOWNLOADER", 'File', $this->file, 'exists in cache');
 				return true;
 			}
 		}
@@ -135,6 +158,8 @@ class url_downloader {
 		if (file_exists($this->file))
 			unlink ($this->file);
 
+		$this->init_request();
+		curl_setopt($this->ch, CURLOPT_RETURNTRANSFER, 0);
 		$open_mode = $binary ? 'wb' : 'w';
 		$fp = fopen($this->file, $open_mode);
 		curl_setopt($this->ch, CURLOPT_WRITEFUNCTION, function($ch, $data) use ($fp) {
@@ -142,16 +167,20 @@ class url_downloader {
 		});
 		curl_exec($this->ch);
 		fclose($fp);
-		if (curl_getinfo($this->ch,CURLINFO_RESPONSE_CODE) != '200') {
+		$i = $this->get_final_info();
+		if ($this->get_status() != 200) {
+			$this->content = file_get_contents($this->file);
 			unlink($this->file);
 		}
-		return $this->get_final_info();
+		return $i;
 	}
 
-	protected function get_cache_file() {
+	private function get_cache_filename() {
 		$cache = $this->options['cache'];
 		$fname = $this->options['url'];
-		if ($this->options['jsondata'] !== null) {
+		if ($this->options['postfields'] !== null) {
+			$fname .= implode('', $this->options['postfields']);
+		} else if ($this->options['jsondata'] !== null) {
 			$fname .= json_encode($this->options['jsondata']);
 		}
 		return 'prefs/jsoncache/'.$cache.'/'.md5($fname);
@@ -159,8 +188,11 @@ class url_downloader {
 
 	private function check_cache($file) {
 		if (is_file($file)) {
-			logger::debug("URL_DOWNLOADER", "Returning cached data ".$file);
+			logger::debug("URL_DOWNLOADER", 'File', $file, 'exists in cache');
 			$this->from_cache = true;
+			$this->info['content_type'] = mime_content_type($file);
+			logger::debug("URL_DOWNLOADER", 'Content-Type is', $this->info['content_type']);
+			$this->info['http_code'] = 200;
 			return true;
 		} else {
 			return false;
@@ -169,9 +201,8 @@ class url_downloader {
 
 	private function get_final_info() {
 		$this->info = curl_getinfo($this->ch);
-		curl_close($this->ch);
 		if ($this->get_status() == '200') {
-			logger::core("URL_DOWNLOADER", "  ..  Download Success");
+			logger::debug("URL_DOWNLOADER", "  ..  Download Success");
 			return true;
 		} else {
 			logger::warn("URL_DOWNLOADER", "  ..  Download Failed With Status Code",$this->get_status());
@@ -180,14 +211,8 @@ class url_downloader {
 	}
 
 	public function get_data() {
-
-		//
-		// get_data_to_string sets $this->content when it downloads the data
-		// but get_data_to_file doesn't
-		//
-
-		if ($this->file && !$this->content && file_exists($this->file)) {
-			$this->content = file_get_contents($this->file);
+		if ($this->file && is_file($this->file)) {
+			return file_get_contents($this->file);
 		}
 		return $this->content;
 	}
@@ -202,6 +227,7 @@ class url_downloader {
 
 	public function get_header($h) {
 		if (array_key_exists($h, $this->headerarray)) {
+			logger::trace("URL_DOWNLOADER", 'Header', $h, 'is', $this->headerarray[$h]);
 			return $this->headerarray[$h];
 		} else {
 			return false;
@@ -217,11 +243,15 @@ class url_downloader {
 	}
 
 	public function get_content_type() {
-		return isset($this->info['content-type']) ? $this->info['content-type'] : false;
+		return isset($this->info['content_type']) ? $this->info['content_type'] : false;
 	}
 
 	public function get_cache_status() {
 		return $this->from_cache;
+	}
+
+	public function delete_cache_file() {
+		unlink($this->file);
 	}
 
 }

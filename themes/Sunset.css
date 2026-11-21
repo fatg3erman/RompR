@@ -10,6 +10,7 @@
     --progress-bg-colour: rgba(0,0,0,0);
 
     --document-bg-colour: rgba(0,0,0,0.2);
+    --apple-are-twats-colour: rgba(0,0,0,0.2);
 
 
 
@@ -52,6 +53,7 @@
     --playlist-current-title-font-weight: bold;
 
     --top_drop_menu-bg-colour: rgba(0,0,0,0.9);
+    --error-colour: red;
 
 
     --configtitle-bg-colour: rgba(150,40,23,0.7);

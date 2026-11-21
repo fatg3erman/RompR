@@ -306,6 +306,8 @@ print '<button class="fixed iconbutton savebutton"></button></div>';
 
 </div>
 
+<div id="stupidroundedcorners"></div>
+
 <!-- Floating Add Tags Popup -->
 
 <div id="tagadder" class="dropmenu dropshadow mobmenu widemenu">

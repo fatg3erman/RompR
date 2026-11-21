@@ -16,7 +16,6 @@
 
 	--track-control-icon-size: var(--medium-icon-size);
 
-	--stupid-rounded-corner-buffer-size: 0px;
 }
 
 body {
@@ -31,12 +30,6 @@ body {
 	flex-grow: 1;
 	flex-shrink: 1;
 	flex-basis: auto;
-}
-
-#stupidroundedcorners {
-	flex-grow: 0;
-	flex-shrink:0;
-	height: var(--stupid-rounded-corner-buffer-size);
 }
 
 h1 {
@@ -103,6 +96,7 @@ button.spinable.icon-spin6 {
 	padding:0px;
 	margin:0px;
 	border:none;
+	z-index: 21;
 }
 
 #historypanel, #tagadder {
@@ -126,28 +120,28 @@ button.spinable.icon-spin6 {
 */
 
 body.headerbottom #loadsawrappers {
-	order: 0;
+	order: 1;
 }
 
 body.headerbottom #headerbar {
-	order: 1;
+	order: 2;
 }
 
 body.headertop #headerbar {
-	order: 0;
-}
-
-body.headertop #loadsawrappers {
 	order: 1;
 }
 
+body.headertop #loadsawrappers {
+	order: 2;
+}
+
 body.headerbottom div.rightmenu {
-	bottom:calc(38px + var(--stupid-rounded-corner-buffer-size));
+	bottom:calc(38px + var(--stupid-rounded-corner-buffer-size) + env(safe-area-inset-bottom));
 	right:0px;
 }
 
 body.headertop div.rightmenu {
-	top: 38px;
+	top: calc(38px + env(safe-area-inset-top) + var(--apple-are-twats-height));
 	right:0px;
 }
 
@@ -156,11 +150,15 @@ body.headerbottom #notifications {
 }
 
 body.headertop #notifications {
-	bottom:var(--stupid-rounded-corner-buffer-size);
+	bottom: calc(var(--stupid-rounded-corner-buffer-size) + env(safe-area-inset-bottom));
+}
+
+#top-padding-box {
+	order: 0;
 }
 
 #stupidroundedcorners {
-	order: 2;
+	order: 3;
 }
 
 /*
@@ -174,6 +172,7 @@ body.headertop #notifications {
 #loadsawrappers {
 	width: 100%;
 	overflow:hidden;
+	z-index: 20;
 }
 
 #albumcover {

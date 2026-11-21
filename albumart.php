@@ -43,6 +43,7 @@ $scripts = array(
 	"ui/widgets.js",
 	"ui/debug.js",
 	"ui/coverscraper.js",
+	"browser/helpers/00000_basehelper.js",
 	"browser/helpers/brave.js",
 	"ui/albumart.js"
 );

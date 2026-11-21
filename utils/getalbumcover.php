@@ -19,11 +19,12 @@ if (array_key_exists('ufile', $_FILES)) {
 	$opts['file'] = basename($_FILES['ufile']['tmp_name']);
 }
 
+logger::log('GETALBUMCOVER', print_r($opts, true));
+
 $albumimage = new albumImage($opts);
 $delaytime = 1;
 $ignore_local = (array_key_exists('ignorelocal', $_REQUEST) && $_REQUEST['ignorelocal'] == 'true') ? true : false;
 
-// Soundcloud can be first since that function only returns images for soundcloud tracks, and it's the best way to get those images
 // Try LastFM twice - first time just to get an MBID since coverartarchive images tend to be bigger.
 // We also do the MBID check early on because it will update the MBID in the database which is useful for the info panel
 // The requests are cached locally so it's only one request to Last.FM
@@ -152,9 +153,9 @@ function trySoundcloud($albumimage) {
 	logger::debug("GETALBUMCOVER", "  Trying Soundcloud for ".$albumimage->albumuri);
 	$spaffy = preg_match("/\.(\d+$)/", $albumimage->albumuri, $matches);
 	if ($spaffy) {
-		$result = soundcloud::track_info(['trackid' => $matches[1]], false);
-		if ($result) {
-			$data = json_decode($result, true);
+		$sc = new soundcloud();
+		if ($sc->track_info(['trackid' => $matches[1]], false)) {
+			$data = json_decode($sc->get_data(), true);
 			if (array_key_exists('artwork_url', $data) && $data['artwork_url']) {
 				$image = $data['artwork_url'];
 			}
@@ -173,7 +174,8 @@ function tryBandcamp($albumimage) {
 	}
 	$id = str_replace('bandcamp:album:', '', $albumimage->albumuri);
 	logger::debug('GETALBUMCOVER', "  Trying bandcamp for", $id);
-	list($r, $c) = bandcamp::get_album_details(['id' => $id], false, true);
+	$bc = new bandcamp();
+	$r = $bc->get_album_details(['albumid' => $id], false);
 	if (array_key_exists('images', $r)) {
 		logger::log('GETALBUMCOVER', "  Bandcamp returning", $r['images'][0]['url']);
 		$retval = $r['images'][0]['url'];
@@ -188,17 +190,20 @@ function tryLastFMForMBID($albumimage) {
 		return '';
 	}
 	$options = getLastFMUrl($albumimage);
-	$json = json_decode(lastfm::album_getinfo($options, false), true);
-	if (array_key_exists('error', $json)) {
-		logger::debug("GETALBUMCOVER", "Received error response from Last.FM");
-		return "";
-	} else {
-		if (array_key_exists('album', $json)) {
-			if (array_key_exists('mbid', $json['album']) && $json['album']['mbid']) {
-				$albumimage->mbid = (string) $json['album']['mbid'];
-				logger::debug("GETALBUMCOVER", "Last.FM gave us the MBID of '".$albumimage->mbid."'");
-				$db = new musicCollection();
-				$db->update_album_mbid($albumimage->mbid, $albumimage->get_image_key());
+	$lfm = new lastfm();
+	if (($d = $lfm->album_getinfo($options, false)) !== false) {
+		$json = json_decode($d, true);
+		if (array_key_exists('error', $json)) {
+			logger::debug("GETALBUMCOVER", "Received error response from Last.FM");
+			return "";
+		} else {
+			if (array_key_exists('album', $json)) {
+				if (array_key_exists('mbid', $json['album']) && $json['album']['mbid']) {
+					$albumimage->mbid = (string) $json['album']['mbid'];
+					logger::debug("GETALBUMCOVER", "Last.FM gave us the MBID of '".$albumimage->mbid."'");
+					$db = new musicCollection();
+					$db->update_album_mbid($albumimage->mbid, $albumimage->get_image_key());
+				}
 			}
 		}
 	}
@@ -217,28 +222,30 @@ function tryLastFM($albumimage) {
 	$sizeorder = array( 0 => 'small', 1 => 'medium', 2 => 'large', 3  => 'extralarge', 4 => 'mega');
 
 	$options = getLastFMUrl($albumimage);
-	$json = json_decode(lastfm::album_getinfo($options, false), true);
-
-	if (array_key_exists('error', $json)) {
-		logger::debug("GETALBUMCOVER", "Received error response from Last.FM");
-		return "";
-	} else {
-		if (array_key_exists('album', $json)) {
-			if (array_key_exists('image', $json['album'])) {
-				foreach ($json['album']['image'] as $image) {
-					if ($image['#text'])
-						$pic = $image['#text'];
-					$s = array_search($image['size'], $sizeorder);
-					if ($s > $cs) {
-						logger::debug("GETALBUMCOVER", "    Image ".$image['size']." '".$image['#text']."'");
-						$retval = $image['#text'];
-						$cs = $s;
+	$lfm = new lastfm();
+	if (($d = $lfm->album_getinfo($options, false)) !== false) {
+		$json = json_decode($d, true);
+		if (array_key_exists('error', $json)) {
+			logger::debug("GETALBUMCOVER", "Received error response from Last.FM", $json['message']);
+			return "";
+		} else {
+			if (array_key_exists('album', $json)) {
+				if (array_key_exists('image', $json['album'])) {
+					foreach ($json['album']['image'] as $image) {
+						if ($image['#text'])
+							$pic = $image['#text'];
+						$s = array_search($image['size'], $sizeorder);
+						if ($s > $cs) {
+							logger::debug("GETALBUMCOVER", "    Image ".$image['size']." '".$image['#text']."'");
+							$retval = $image['#text'];
+							$cs = $s;
+						}
 					}
 				}
 			}
-		}
-		if ($retval == "") {
-			$retval = $pic;
+			if ($retval == "") {
+				$retval = $pic;
+			}
 		}
 	}
 	if ($retval != "") {
@@ -276,12 +283,14 @@ function tryMusicBrainz($albumimage) {
 		return "";
 	}
 	logger::debug("GETALBUMCOVER", "Getting MusicBrainz release info for ".$albumimage->mbid);
-	$data = musicbrainz::album_getreleases(['mbid' => $albumimage->mbid], false);
-	$d = json_decode($data, true);
-	if (is_array($d) && array_key_exists('cover-art-archive', $d)) {
-		if ($d['cover-art-archive']['artwork'] == 1 && $d['cover-art-archive']['front'] == 1) {
-			logger::debug('GETALBUMCOVER', 'Musicbrainz has artwork for this release');
-			return musicbrainz::COVER_URL.$albumimage->mbid."/front";
+	$mb = new musicbrainz();
+	if (($data = $mb->album_getreleases(['mbid' => $albumimage->mbid], false)) !== false)  {
+		$d = json_decode($data, true);
+		if (is_array($d) && array_key_exists('cover-art-archive', $d)) {
+			if ($d['cover-art-archive']['artwork'] == 1 && $d['cover-art-archive']['front'] == 1) {
+				logger::debug('GETALBUMCOVER', 'Musicbrainz has artwork for this release');
+				return musicbrainz::COVER_URL.$albumimage->mbid."/front";
+			}
 		}
 	}
 	logger::debug('GETALBUMCOVER', 'Musicbrainz does not have artwork for this album');
@@ -295,13 +304,19 @@ function tryBrave($albumimage) {
 	$retval = '';
 	$searchterm = $albumimage->get_artist_for_search().' '.munge_album_name($albumimage->album);
 	logger::debug('GETALBUMCOVER', 'Trying Brave Image Search for',$searchterm);
-	$data = brave::image_search(['q' => $searchterm, 'offset' => 0], false);
-	$d = json_decode($data, true);
-	if (array_key_exists('results', $d) && is_array($d['results']) && count($d['results']) > 0) {
-		$retval = $d['results'][0]['properties']['url'];
-		logger::debug('GETALBUMCOVER', 'Brave gaves us',$retval);
-	} else {
-		logger::debug('GETALBUMCOVER', 'Bing came up with nowt');
+	$b = new brave();
+	if (($data = $b->image_search(['q' => $searchterm], false)) !== false) {
+		$d = json_decode($data, true);
+		if (array_key_exists('results', $d) && is_array($d['results']) && count($d['results']) > 0) {
+			$retval = $d['results'][0]['properties']['url'];
+			logger::debug('GETALBUMCOVER', 'Brave gaves us',$retval);
+		} else {
+			logger::debug('GETALBUMCOVER', 'Brave came up with nowt');
+		}
+	}
+	if ($b->get_status() == 429) {
+		logger::warn("GETALBUMCOVER", "Brave rate limit exceeded");
+		$delaytime = 3000;
 	}
 	return $retval;
 }

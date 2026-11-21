@@ -403,7 +403,8 @@ Object.defineProperty(Array.prototype, "equals", {enumerable: false});
 
 var imageEditor = function() {
 
-	var offset = 0;
+	// brave image search is not paginated
+	// var offset = 0;
 	var position = null;
 	var bigdiv = null;
 	var bigimg = new Image();
@@ -472,7 +473,7 @@ var imageEditor = function() {
 			currname = where.attr('name');
 			bigdiv = create_imageeditor(newpos);
 			bigdiv.on(prefs.click_event, imageEditor.onGoogleSearchClicked);
-			offset = 0;
+			// offset = 0;
 			currhighlight = where.parent();
 			currhighlight.addClass('highlighted');
 			currparent = newpos;
@@ -620,15 +621,14 @@ var imageEditor = function() {
 
 		research: function() {
 			$("#searchresults").empty();
-			offset = 0;
+			// offset = 0;
 			imageEditor.search();
 		},
 
 		search: function() {
-			debug.log("BRAVE", "Searching with offset", offset);
-			brave.image.search(
+			// debug.log("BRAVE", "Searching with offset", offset);
+			brave.image_search(
 				$("#searchphrase").val(),
-				offset,
 				imageEditor.braveSearchComplete,
 				imageEditor.braveSearchComplete,
 			);
@@ -657,12 +657,12 @@ var imageEditor = function() {
 					));
 					i++;
 				});
-				if (data.more_results_available && data.more_results_available == 'true') {
-					offset += 20;
-					$("#searchresultsholder").append('<div id="morebutton" class="fullwidth"><button onclick="imageEditor.search()">'+language.gettext("albumart_showmore")+'</button></div>');
-				}
-			} else if (data.error) {
-				$('#searchresults').append('<h3>'+data.error+'</h3>');
+				// if (data.more_results_available && data.more_results_available == 'true') {
+				// 	offset += 20;
+				// 	$("#searchresultsholder").append('<div id="morebutton" class="fullwidth"><button onclick="imageEditor.search()">'+language.gettext("albumart_showmore")+'</button></div>');
+				// }
+			} else {
+				$('#searchresults').append(format_remote_api_error('albumart_googleproblem', data));
 			}
 
 		},

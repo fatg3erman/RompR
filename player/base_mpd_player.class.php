@@ -1470,7 +1470,8 @@ class base_mpd_player {
 				'artist' => $this->current_song['trackartist'],
 				'album' => $this->current_song['Album']
 			);
-			lastfm::update_nowplaying($options, false);
+			$lfm = new lastfm();
+			$lfm->update_nowplaying($options, false);
 		}
 	}
 
@@ -1494,7 +1495,8 @@ class base_mpd_player {
 				strtolower($this->current_song['albumartist']) != strtolower($this->current_song['trackartist'])) {
 				$options['albumArtist'] = $this->current_song['albumartist'];
 			}
-			lastfm::scrobble($options, false);
+			$lfm = new lastfm();
+			$lfm->scrobble($options);
 		}
 	}
 

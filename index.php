@@ -195,9 +195,8 @@ logger::mark("CREATING PAGE", "******++++++======------******------======++++++*
 <link rel="shortcut icon" sizes="48x48" href="newimages/favicon-48.png" />
 <link rel="shortcut icon" sizes="32x32" href="newimages/favicon-32.png" />
 <link rel="shortcut icon" sizes="16x16" href="newimages/favicon-16.png" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="mobile-web-app-capable" content="yes" />
 <link rel="apple-touch-icon" sizes="72x72" href="newimages/favicon-72.png" />
 <link rel="apple-touch-icon" sizes="76x76" href="newimages/favicon-76.png" />
@@ -250,7 +249,6 @@ $scripts = array(
 	"ui/nowplaying.js",
 	"ui/infobar2.js",
 	"ui/coverscraper.js",
-	// "ui/favefinder.js",
 	"ui/podcasts.js",
 	"browser/info.js",
 	"snapcast/snapcast.js",

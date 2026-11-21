@@ -104,6 +104,7 @@ var info_bandcamp = function() {
 
 				if (typeof artistmeta.bandcamp.widget == "undefined") {
 					artistmeta.bandcamp.widget = layout.add_non_flow_box();
+					artistmeta.bandcamp.widget.prop('id', 'bandcamp_albums');
 					artistmeta.bandcamp.widget.addClass('fullwidth medium_masonry_holder');
 					artistmeta.bandcamp.widget.spotifyAlbumThing({
 						classes: 'nobwobbler nobalbum spotify_album_masonry selecotron',

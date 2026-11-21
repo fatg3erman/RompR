@@ -1,10 +1,29 @@
 <?php
 
-class lastfm {
+class lastfm extends cache_handler {
 
-	const BASE_URL = 'https://ws.audioscrobbler.com/2.0/';
+	private const BASE_URL = 'https://ws.audioscrobbler.com/2.0/';
 	private const LOCK = "15f7532dff0b8d84635c757f9f18aaa3";
 	private const DOOR = "3ddf4cb9937e015ca4f30296a918a2b0";
+
+	private const LASTFM_FATAL_ERRORS = [4, 9,10, 14, 24, 6];
+
+	protected const ERROR_TOKEN = 'lastfm_error';
+
+	protected $throttle_time = 0.01;
+
+	private const RATE_LIMIT_TIME = 60;
+	private $rate_limit_timer = 0;
+	private $is_logged_in = false;
+	private $user = "";
+
+	public function __construct() {
+		parent::__construct([
+			'cache' => 'lastfm'
+		]);
+		$this->is_logged_in = prefs::get_pref('lastfm_logged_in');
+		$this->user = prefs::get_pref('lastfm_user');
+	}
 
 	//
 	// signed_request and get_request can be used directly as methods
@@ -13,7 +32,7 @@ class lastfm {
 	// are provided below for convenience when calling from PHP code
 	//
 
-	public static function signed_request($params, $print_data, $auth = true) {
+	public function signed_request($params, $print_data, $auth = true) {
 		$opts = [
 			'api_key' => self::LOCK,
 		];
@@ -33,36 +52,67 @@ class lastfm {
 		}
 		$opts['api_sig'] = md5($sig.self::DOOR);
 		$opts['format'] = 'json';
-
-		$cache = new cache_handler([
-			'url' => self::BASE_URL,
-			'cache' => null,
-			'return_value' => !$print_data,
-			'postfields' => $opts,
-			'timeout' => 10
-		]);
-		return $cache->get_cache_data();
+		$this->set_url(self::BASE_URL);
+		$this->set_postfields($opts);
+		if (($result = $this->get_no_cache_data($print_data)) !== false) {
+			$result = $this->get_data();
+		}
+		return $result;
 	}
 
-	public static function get_request($params, $print_data) {
+	public function get_request($params, $print_data) {
+		$this->set_postfields(null);
 		$params['api_key'] = self::LOCK;
 		$params['format'] = 'json';
-		$cache = $params['cache'] ? 'lastfm' : null;
-		unset($params['cache']);
+		$this->set_url(self::BASE_URL.'?'.http_build_query($params));
+		if (($result = $this->get_cache_data($print_data)) !== false) {
+			$result = $this->get_data();
+		}
+		return $result;
+	}
 
-		$cache = new cache_handler([
-			'url' => self::BASE_URL.'?'.http_build_query($params),
-			'cache' => $cache,
-			'return_value' => !$print_data
-		]);
-		return $cache->get_cache_data();
+	public function no_cache_get_request($params, $print_data) {
+		$this->set_postfields(null);
+		$params['api_key'] = self::LOCK;
+		$params['format'] = 'json';
+		$this->set_url(self::BASE_URL.'?'.http_build_query($params));
+		if (($result = $this->get_no_cache_data($print_data)) !== false) {
+			$result = $this->get_data();
+		}
+		return $result;
+	}
+
+	protected function check_return_code() {
+		$retval = false;
+		if ($this->rate_limit_timer > 0) {
+			if (time() > $this->rate_limit_timer + self::RATE_LIMIT_TIME) {
+				$this->rate_limit_timer = 0;
+				$this->throttle_time = 0.25;
+			}
+		}
+		if ($this->get_content_type() == JSON_TYPE) {
+			$t = json_decode($this->get_data(), true);
+			if (array_key_exists('error', $t)) {
+				if ($t['error'] == 29) {
+					logger::warn('LASTFM', "Rate limit exceeded");
+					$this->rate_limit_timer = time();
+					$this->throttle_time += 1;
+				} else if (in_array($t['error'], self::LASTFM_FATAL_ERRORS)) {
+					logger::warn("LASTDM", "LastFM Error Code", $t['error']);
+					$retval = true;;
+				}
+			}
+		}
+		$this->timer = time();
+		return $retval;
 	}
 
 	//
-	// Convenince Methods below
+	// Convenince Methods below. These are for use direct from other PHP components.
+	// The javascript calls get_reuqest directly because it's just easier that way.
 	//
 
-	public static function scrobble($params, $print_data) {
+	public function scrobble($params, $print_data) {
 
 		//
 		// params:
@@ -74,10 +124,10 @@ class lastfm {
 		//
 
 		$params['method'] = 'track.scrobble';
-		return self::signed_request($params, $print_data);
+		return $this->signed_request($params, $print_data);
 	}
 
-	public static function update_nowplaying($params, $print_data) {
+	public function update_nowplaying($params, $print_data) {
 
 		//
 		// params:
@@ -88,10 +138,10 @@ class lastfm {
 		//
 
 		$params['method'] = 'track.updateNowPlaying';
-		return self::signed_request($params, $print_data);
+		return $this->signed_request($params, $print_data);
 	}
 
-	public static function album_getinfo($params, $print_data) {
+	public function album_getinfo($params, $print_data) {
 
 		//
 		// params:
@@ -103,10 +153,10 @@ class lastfm {
 		//
 
 		$params['method'] = 'album.getInfo';
-		return self::get_request($params, $print_data);
+		return $this->get_request($params, $print_data);
 	}
 
-	public static function get_recent_tracks($params) {
+	public function get_recent_tracks($params) {
 
 		//
 		// params:
@@ -115,107 +165,117 @@ class lastfm {
 		//		extended: 1 or 0
 		//		page: page number
 		//
+
 		$params['method'] = 'user.getRecentTracks';
-		$params['user'] = prefs::get_pref('lastfm_user');
-		$params['cache'] = false;
-		$data = self::get_request($params, false);
-		$decoded = json_decode($data, true);
-
-		// logger::log('LASTFM', print_r($decoded, true));
-
-		if (array_key_exists('recenttracks', $decoded) &&
-			array_key_exists('track', $decoded['recenttracks']))
-		{
-			if (array_key_exists('artist', $decoded['recenttracks']['track'])) {
-				// If theres' only one, Last.FM doesn't return an array.....
-				return [$decoded['recenttracks']['track']];
-			} else {
-				return $decoded['recenttracks']['track'];
+		$params['user'] = $this->user;
+		if (($data = $this->no_cache_get_request($params, false)) !== false) {
+			$decoded = json_decode($data, true);
+			if (array_key_exists('recenttracks', $decoded) &&
+				array_key_exists('track', $decoded['recenttracks']))
+			{
+				if (array_key_exists('artist', $decoded['recenttracks']['track'])) {
+					// If theres' only one, Last.FM doesn't return an array.....
+					return [$decoded['recenttracks']['track']];
+				} else {
+					return $decoded['recenttracks']['track'];
+				}
 			}
 		}
 		return [];
 
 	}
 
-	public static function user_get_top_tracks($params) {
+	public function user_get_top_tracks($params) {
 		//
 		// params:
 		//		period: valid value fo period - eg 7day
 		//		page: page to get (starts at 1)
+
 		logger::info('LFMTOPTRACKS', 'Getting page',$params['page'],'for period',$params['period']);
+		$retval = [];
 		$params['method'] = 'user.getTopTracks';
-		$params['user'] = prefs::get_pref('lastfm_user');
+		$params['user'] = $this->user;
 		$params['limit'] = 100;
-		$params['cache'] = false;
-		$data = self::get_request($params, false);
-		$decoded = json_decode($data, true);
-		return $decoded;
+		if (($data = $this->no_cache_get_request($params, false)) !== false) {
+			$retval = json_decode($data, true);
+		}
+		return $retval;
 	}
 
-	public static function user_get_top_artists($params) {
+	public function user_get_top_artists($params) {
 		//
 		// params:
 		//		period: valid value fo period - eg 7day
 		//		page: page to get (starts at 1)
+
 		logger::info('LFMTOPARTISTS', 'Getting page',$params['page'],'for period',$params['period']);
+		$retval = [];
 		$params['method'] = 'user.getTopArtists';
-		$params['user'] = prefs::get_pref('lastfm_user');
+		$params['user'] = $this->user;
 		$params['limit'] = 100;
-		$params['cache'] = false;
-		$data = self::get_request($params, false);
-		$decoded = json_decode($data, true);
-		return $decoded;
+		if (($data = $this->no_cache_get_request($params, false)) !== false) {
+			$retval = json_decode($data, true);
+		}
+		return $retval;
 	}
 
-	public static function track_get_similar($params) {
+	public function track_get_similar($params) {
 		//
 		// params:
 		//		track: Track Title
 		//		artist: Artist name
 		//		limit: Max number of tracks to return
+
 		logger::info('LFMGETSIMILAR', 'Getting similar tracks for',$params['artist'],$params['track']);
+		$retval = [];
 		$params['method'] = 'track.getSimilar';
-		$params['cache'] = true;
-		$data = self::get_request($params, false);
-		$decoded = json_decode($data, true);
-		return $decoded;
+		if (($data = $this->get_request($params, false)) !== false) {
+			$retval = json_decode($data, true);
+		}
+		return $retval;
 	}
 
-	public static function artist_get_similar($params) {
+	public function artist_get_similar($params) {
 		//
 		// params:
 		//		artist: Artist name
 		//		limit: Max number of tracks to return
 		logger::info('LFMGETSIMILAR', 'Getting similar artists for',$params['artist']);
+		$retval = [];
 		$params['method'] = 'artist.getSimilar';
-		$params['cache'] = true;
-		$data = self::get_request($params, false);
-		$decoded = json_decode($data, true);
-		return $decoded;
+		if (($data = self::get_request($params, false)) !== false) {
+			$retval = json_decode($data, true);
+		}
+		return $retval;
 	}
 
 	//
 	// Only for use by the UI for logging in
 	//
 
-	public static function start_login($params, $print_data) {
+	public function start_login($params, $print_data) {
 		$params['method'] = 'auth.getToken';
 		unset($params['cache']);
-		$data = self::signed_request($params, false, false);
-		$d = json_decode($data, true);
-		if (array_key_exists('token', $d)) {
-			print json_encode(array(
-				'url' => 'http://www.last.fm/api/auth/?api_key='.self::LOCK.'&token='.$d['token'],
-				'token' => $d['token']
-			));
+		if (($data = self::signed_request($params, false, false)) !== false) {
+			$d = json_decode($data, true);
+			if (array_key_exists('token', $d)) {
+				$this->output_response(json_encode([
+						'url' => 'http://www.last.fm/api/auth/?api_key='.self::LOCK.'&token='.$d['token'],
+						'token' => $d['token']]),
+					null,
+					JSON_TYPE
+				);
+			} else {
+				$this->output_response($d, 401);
+			}
 		} else {
-			http_response_code(500);
+			$this->output_response('');
 		}
 	}
 
-	public static function get_session($params, $print_data) {
+	public function get_session($params, $print_data) {
 		$params['method'] = 'auth.getSession';
-		return self::signed_request($params, $print_data, false);
+		return $this->signed_request($params, $print_data, false);
 	}
 
 }

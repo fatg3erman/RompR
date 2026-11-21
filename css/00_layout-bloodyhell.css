@@ -19,6 +19,9 @@
 	--medium-icon-size: 30px;
 	--svg-square-icon-size: 32px;
 	--track-control-icon-size: var(--inline-clickable-icon-size);
+
+	--stupid-rounded-corner-buffer-size: 0px;
+	--apple-are-twats-height: 0px;
 }
 
 body.desktopbrowser {
@@ -56,6 +59,25 @@ body.touchhelp {
 	--playlist-track-min-height: 3em;
 }
 
+body {
+	background-color: inherit;
+}
+
+/*This gets rid of the gradient at the top of the screen on iPadOS. This element start at 5px then
+ gets moved up one pixel at page load. Some genius worked it out.
+ https://www.reddit.com/r/PWA/comments/1w5mqj1/ios_27_beta_blurs_the_top_edge_of_installed_pwas/ */
+
+#apple-twats {
+	position: fixed;
+	top: 5px;
+	left: 0;
+	right: 0;
+	height: 1px;
+	z-index: 10;
+	pointer-events: none;
+	background: linear-gradient(to right, var(--apple-are-twats-colour), transparent 8px, transparent calc(100% - 8px), var(--apple-are-twats-colour) calc(100% - 8px));
+}
+
 body.phone #headerbar
 {
     background-color: var(--headerbar-bg-colour-mob);
@@ -66,6 +88,18 @@ body.desktop #headerbar
 {
     background-color: var(--headerbar-bg-colour-desk);
     background-image: var(--headerbar-bg-image-desk);
+}
+
+#stupidroundedcorners {
+	flex-grow: 0;
+	flex-shrink:0;
+	height: calc(var(--stupid-rounded-corner-buffer-size) + env(safe-area-inset-bottom));
+}
+
+#top-padding-box {
+	flex-grow: 0;
+	flex-shrink: 0;
+	height: calc(env(safe-area-inset-top) + var(--apple-are-twats-height));
 }
 
 /* Notifications dropdown/pullup */
@@ -1033,6 +1067,10 @@ div.podcast-item-image-holder {
 	padding-bottom: var(--menuitem-padding) !important;
 	-webkit-box-align:center;
 	align-items: center;
+}
+
+div.error {
+	color: var(--error-colour);
 }
 
 /*

@@ -199,6 +199,7 @@ class init_database extends init_generic {
 			NextUpdate INTEGER DEFAULT 0,
 			WriteTags TINYINT(1) DEFAULT 0,
 			UpRetry INTEGER DEFAULT 0,
+			ErrorCode VARCHAR(255) DEFAULT NULL,
 			Category VARCHAR(255))", true))
 		{
 			logger::log("SQLITE", "  Podcasttable OK");
@@ -933,6 +934,12 @@ class init_database extends init_generic {
 				case 107:
 					logger::log("SQL", "Updating FROM Schema version 107 TO Schema version 108");
 					$this->set_admin_value('SchemaVer', 108);
+					break;
+
+				case 108:
+					logger::log("SQL", "Updating FROM Schema version 108 TO Schema version 109");
+					$this->generic_sql_query("ALTER TABLE Podcasttable ADD ErrorCode VARCHAR(255) DEFAULT NULL", true);
+					$this->set_admin_value('SchemaVer', 109);
 					break;
 
 			}

@@ -11,6 +11,7 @@
 
     --document-bg-colour: unset;
     --document-bg-image: linear-gradient(#eeeeee, #999999);
+    --apple-are-twats-colour: rgba(255, 255, 255, 0.99);
 
 
 
@@ -62,6 +63,7 @@
     --infopane-bg-colour: rgba(0,0,0,0.1);
     --infopane-bg-image: none;
     --infopane-text-colour: unset;
+    --error-colour: red;
 
     --infopane-header-bg-colour: unset;
     --infopane-header-bg-image: none;

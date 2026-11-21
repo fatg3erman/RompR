@@ -40,21 +40,21 @@ var info_videos = function() {
 			}
 
 			function getVideosHtml() {
-				if (albummeta.discogs.master && albummeta.discogs.master.data && parent.playlistinfo.type != 'stream') {
+				if (albummeta.discogs.master && parent.playlistinfo.type != 'stream') {
 					debug.debug('VIDEOS', 'Doing videos from album master');
-					mungeDiscogsData(albummeta.discogs.master.data.videos);
+					mungeDiscogsData(albummeta.discogs.master.videos);
 				}
-				if (albummeta.discogs.release && albummeta.discogs.release.data && parent.playlistinfo.type != 'stream') {
+				if (albummeta.discogs.release && parent.playlistinfo.type != 'stream') {
 					debug.debug('VIDEOS', 'Doing videos from album release');
-					mungeDiscogsData(albummeta.discogs.release.data.videos);
+					mungeDiscogsData(albummeta.discogs.release.videos);
 				}
-				if (trackmeta.discogs.master && trackmeta.discogs.master.data) {
+				if (trackmeta.discogs.master) {
 					debug.debug('VIDEOS', 'Doing videos from track master');
-					mungeDiscogsData(trackmeta.discogs.master.data.videos);
+					mungeDiscogsData(trackmeta.discogs.master.videos);
 				}
-				if (trackmeta.discogs.release && trackmeta.discogs.release.data) {
+				if (trackmeta.discogs.release) {
 					debug.debug('VIDEOS', 'Doing videos from track release');
-					mungeDiscogsData(trackmeta.discogs.release.data.videos);
+					mungeDiscogsData(trackmeta.discogs.release.videos);
 				}
 				return doVideos();
 			}

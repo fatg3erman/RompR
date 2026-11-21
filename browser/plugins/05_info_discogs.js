@@ -4,6 +4,9 @@ var info_discogs = function() {
 	var medebug = 'DISCOGS PLUGIN';
 
 	function getArtistHTML(layout, artist, artistmeta, data, expand) {
+
+		debug.mark(medebug, 'Doing Artist HTML', data);
+
 		var image;
 		if (data.error) {
 			layout.display_error(data.error);
@@ -14,58 +17,53 @@ var info_discogs = function() {
 		if (!expand)
 			layout.make_possibility_chooser(artistmeta.discogs.possibilities, artistmeta.discogs.currentposs, artistmeta.name);
 
-		if (!data.data) {
-			layout.finish(null, artistmeta.name);
-			return;
-		}
+		if (data.realname)
+			layout.add_sidebar_list(language.gettext("discogs_realname"), data.realname);
 
-		if (data.data.realname)
-			layout.add_sidebar_list(language.gettext("discogs_realname"), data.data.realname);
-
-		if (data.data.aliases && data.data.aliases.length > 0) {
+		if (data.aliases && data.aliases.length > 0) {
 			let u = layout.add_sidebar_list(language.gettext("discogs_aliases"));
-			data.data.aliases.forEach(function(a) {
+			data.aliases.forEach(function(a) {
 				u.append($('<li>').html(a.name));
 			});
 		}
 
-		if (data.data.namevariations && data.data.namevariations.length > 0) {
+		if (data.namevariations && data.namevariations.length > 0) {
 			let u = layout.add_sidebar_list(language.gettext("discogs_alsoknown"));
-			data.data.namevariations.forEach(function(a) {
+			data.namevariations.forEach(function(a) {
 				u.append($('<li>').html(a));
 			});
 		}
 
-		getURLs(layout, data.data.urls);
+		getURLs(layout, data.urls);
 
-		if (image = getBestImage(data.data.images))
+		if (image = getBestImage(data.images))
 			layout.add_main_image(image);
 
-		if (data.data.profile)
-			layout.add_profile(formatNotes(artist, artistmeta, data.data.profile));
+		if (data.profile)
+			layout.add_profile(formatNotes(artist, artistmeta, data.profile));
 
-		let others = get_other_images(data.data.images, image);
+		let others = get_other_images(data.images, image);
 		if (others.length > 0)
 			layout.add_masonry_images(others);
 
-		if (data.data.members && data.data.members.length > 0) {
+		if (data.members && data.members.length > 0) {
 			layout.add_non_flow_box_header({wide: true, title: language.gettext("discogs_bandmembers")});
-			doMembers(layout, data.data.members);
+			doMembers(layout, data.members);
 		}
-		if (data.data.groups && data.data.groups.length > 0) {
+		if (data.groups && data.groups.length > 0) {
 			layout.add_non_flow_box_header({wide: true, title: language.gettext("discogs_memberof")});
-			doMembers(layout, data.data.groups);
+			doMembers(layout, data.groups);
 		}
 
 		layout.add_dropdown_box(
 			layout.add_non_flow_box_header({wide: true}),
 			'clickdodiscography',
-			data.data.id,
-			'discography_'+data.data.id,
-			language.gettext("discogs_discography", [data.data.name.toUpperCase()])
+			data.id,
+			'discography_'+data.id,
+			language.gettext("discogs_discography", [data.name.toUpperCase()])
 		);
 
-		layout.finish(data.data.uri, data.data.name);
+		layout.finish(data.uri, data.name);
 	}
 
 	function doMembers(layout, members) {
@@ -130,15 +128,15 @@ var info_discogs = function() {
 				if (n && n[1]) {
 					debug.trace(medebug,"Found unpopulated artist reference",n[1]);
 					if (artistmeta.discogs['artist_'+n[1]] === undefined) {
-						discogs.artist.getInfo(
+						discogs.artist_getInfo(
 							n[1],
 							n[1],
 							artist.extraResponseHandler2,
 							artist.extraResponseHandler2
 						);
 					} else {
-						var name = artistmeta.discogs['artist_'+n[1]].data.name;
-						var link = artistmeta.discogs['artist_'+n[1]].data.uri;
+						var name = artistmeta.discogs['artist_'+n[1]].name;
+						var link = artistmeta.discogs['artist_'+n[1]].uri;
 						p = p.replace(new RegExp('<span name="'+n[1]+'">'+n[1]+'<\/span>', 'g'), '<a href="'+link+'" target="_blank">'+name+'</a>');
 					}
 				}
@@ -151,7 +149,7 @@ var info_discogs = function() {
 				var n = m[i].match(/<span class="masters" name="(\d+)">/);
 				if (n && n[1]) {
 					debug.trace(medebug, "Found unpopulated master reference", n[1]);
-					discogs.album.getInfo(
+					discogs.album_getInfo(
 						n[1],
 						'masters/'+n[1],
 						artist.gotExtraAlbumInfo,
@@ -167,7 +165,7 @@ var info_discogs = function() {
 				var n = m[i].match(/<span class="releases" name="(\d+)">/);
 				if (n && n[1]) {
 					debug.trace(medebug, "Found unpopulated release reference", n[1]);
-					discogs.album.getInfo(
+					discogs.album_getInfo(
 						n[1],
 						'releases/'+n[1],
 						artist.gotExtraAlbumInfo2,
@@ -183,7 +181,7 @@ var info_discogs = function() {
 				var n = m[i].match(/<span class="labels" name="(\d+)">/);
 				if (n && n[1]) {
 					debug.trace(medebug, "Found unpopulated label reference", n[1]);
-					discogs.label.getInfo(
+					discogs.label_getInfo(
 						n[1],
 						n[1],
 						artist.gotExtraLabelInfo,
@@ -207,9 +205,9 @@ var info_discogs = function() {
 
 		for (var i in order) {
 			try {
-				if (data[order[i]].data.styles) {
+				if (data[order[i]].styles) {
 					let u = layout.add_sidebar_list(language.gettext("discogs_styles"));
-					data[order[i]].data.styles.forEach(function(style) {
+					data[order[i]].styles.forEach(function(style) {
 						u.append($('<li>').html(style));
 					});
 				}
@@ -222,7 +220,7 @@ var info_discogs = function() {
 		for (var i in order) {
 			try {
 				let u = layout.add_sidebar_list(language.gettext("discogs_genres"));
-				data[order[i]].data.genres.forEach(function(genre) {
+				data[order[i]].genres.forEach(function(genre) {
 					u.append($('<li>').html(genre));
 				});
 				break;
@@ -232,9 +230,9 @@ var info_discogs = function() {
 		}
 
 		try {
-			if (data.release.data.companies) {
+			if (data.release.companies) {
 				let u = layout.add_sidebar_list(language.gettext("discogs_companies"));
-				data.release.data.companies.forEach(function(company) {
+				data.release.companies.forEach(function(company) {
 					u.append($('<li>').html(company.entity_type_name+' '+company.name));
 				});
 			}
@@ -245,7 +243,7 @@ var info_discogs = function() {
 		var image = null;
 		for (var i in order) {
 			try {
-				image = getBestImage(data[order[i]].data.images);
+				image = getBestImage(data[order[i]].images);
 				if (image !== null) {
 					break;
 				}
@@ -258,7 +256,7 @@ var info_discogs = function() {
 
 		for (var i in order) {
 			try {
-				let others = get_other_images(data[order[i]].data.images, image);
+				let others = get_other_images(data[order[i]].images, image);
 				others.forEach(function(image) {
 					if (!artist.images_used.includes(image)) {
 						layout.add_sidebar_image(image, image);
@@ -270,15 +268,15 @@ var info_discogs = function() {
 			}
 		}
 
-		if (data.master && data.master.data && data.master.data.notes)
-			layout.add_profile(formatNotes(artist, artistmeta, data.master.data.notes));
+		if (data.master && data.master.notes)
+			layout.add_profile(formatNotes(artist, artistmeta, data.master.notes));
 
-		if (data.release && data.release.data && data.release.data.notes)
-			layout.add_profile(formatNotes(artist, artistmeta, data.release.data.notes));
+		if (data.release && data.release.notes)
+			layout.add_profile(formatNotes(artist, artistmeta, data.release.notes));
 
-		if (data.release && data.release.data && data.release.data.extraartists && data.release.data.extraartists.length > 0) {
+		if (data.release && data.release.extraartists && data.release.extraartists.length > 0) {
 			layout.add_flow_box_header({title: language.gettext("discogs_personnel")});
-			data.release.data.extraartists.forEach(function(artist) {
+			data.release.extraartists.forEach(function(artist) {
 				layout.add_flow_box(artist.role+' <b>'+artist.name+'</b>');
 			});
 		}
@@ -286,7 +284,7 @@ var info_discogs = function() {
 		for (var i in order) {
 			try {
 				layout.add_flow_box_header({wide: true, title: language.gettext("discogs_tracklisting")});
-				layout.add_flow_box(getTracklist(data[order[i]].data.tracklist));
+				layout.add_flow_box(getTracklist(data[order[i]].tracklist));
 				break;
 			} catch (err) {
 				debug.trace('DISCOGS', 'No album data for', order[i]);
@@ -294,7 +292,7 @@ var info_discogs = function() {
 		}
 
 		try {
-			layout.finish(data.master.data.uri, data.master.data.title);
+			layout.finish(data.master.uri, data.master.title);
 		} catch (err) {
 			try {
 				layout.finish(data.release.uri, data.release.title);
@@ -432,20 +430,17 @@ var info_discogs = function() {
 
 	function getReleaseHTML(data) {
 
-		if (!data.data)
-			return '';
-
-		if (data.data.releases.length == 0)
+		if (data.releases.length == 0)
 			return '';
 
 		var html = $('<div>');
 		var pagbox = $('<span>', {style: 'float: right'}).appendTo($('<div>', {class: 'mbbox clearfix'}).appendTo(html));
 		pagbox.html('PAGES: ');
-		for (var i = 1; i <= data.data.pagination.pages; i++) {
-			if (i == data.data.pagination.page) {
+		for (var i = 1; i <= data.pagination.pages; i++) {
+			if (i == data.pagination.page) {
 				pagbox.append(" ").append($('<b>').html(i));
 			} else {
-				var a = data.data.pagination.urls.last || data.data.pagination.urls.first;
+				var a = data.pagination.urls.last || data.pagination.urls.first;
 				var b = a.match(/artists\/(\d+)\/releases/);
 				if (b && b[1]) {
 					pagbox.append(" ").append($('<a>', {href: '#', class: 'infoclick clickreleasepage', name: b[1]}).html(i));
@@ -458,7 +453,7 @@ var info_discogs = function() {
 		['', 'title_title', 'title_year', 'label_artist', 'title_type', 'title_label'].forEach(function(t) {
 			row.append($('<th>').html(language.gettext(t)));
 		});
-		data.data.releases.forEach(function(release) {
+		data.releases.forEach(function(release) {
 			row = $('<tr>').appendTo(table);
 
 			var cell = $('<td>').appendTo(row);
@@ -521,15 +516,15 @@ var info_discogs = function() {
 		var b = link.match(/(releases\/\d+)|(masters\/\d+)/);
 		if (b && b[0]) {
 			debug.debug("DISCOGS","Getting info for",b[0])
-			discogs.album.getInfo('', b[0],
+			discogs.album_getInfo('', b[0],
 				function(data) {
 					debug.debug("DISCOGS", "Got Data",data);
-					if (data.data.uri) {
-						debug.debug("DISCOGS", "Opening Data",data.data.uri);
+					if (data.uri) {
+						debug.debug("DISCOGS", "Opening Data",data.uri);
 						var box = element.parent();
 						box.empty();
-						var newlink = $('<a href="'+data.data.uri+'" target="_blank">'+data.data.title+'</a>').appendTo(box);
-						window.open(data.data.uri, '_blank');
+						var newlink = $('<a href="'+data.uri+'" target="_blank">'+data.title+'</a>').appendTo(box);
+						window.open(data.uri, '_blank');
 					}
 				},
 				function(data) {
@@ -627,33 +622,33 @@ var info_discogs = function() {
 			this.diVerifyResult = function(data) {
 				debug.mark('DISCOGS', 'Got Verified Data', data);
 
-				for (var i in data.data.metadata.artist) {
+				for (var i in data.metadata.artist) {
 					if (typeof(artistmeta.discogs[i]) == 'undefined')
-						artistmeta.discogs[i] = {data: data.data.metadata.artist[i]}
+						artistmeta.discogs[i] = data.metadata.artist[i]
 				}
 
-				for (var i in data.data.metadata.album) {
+				for (var i in data.metadata.album) {
 					if (typeof(albummeta.discogs[i]) == 'undefined')
-	 					albummeta.discogs[i] = {data: data.data.metadata.album[i]}
+	 					albummeta.discogs[i] = data.metadata.album[i]
 				}
 
-				for (var i in data.data.metadata.track) {
+				for (var i in data.metadata.track) {
 					if (typeof(trackmeta.discogs[i]) == 'undefined')
-						trackmeta.discogs[i] = {data: data.data.metadata.track[i]}
+						trackmeta.discogs[i] = data.metadata.track[i]
 				}
 
 				parent.updateData(
-					data.data.artistmeta,
+					data.artistmeta,
 					artistmeta
 				);
 
 				parent.updateData(
-					data.data.albummeta,
+					data.albummeta,
 					albummeta
 				);
 
 				parent.updateData(
-					data.data.trackmeta,
+					data.trackmeta,
 					trackmeta
 				);
 
@@ -664,6 +659,9 @@ var info_discogs = function() {
 
 			this.diFailResult =  function(data) {
 				debug.error('DISCOGS', 'Error Getting Verified Data', data);
+				self.artist.doBrowserUpdate(data);
+				self.album.doBrowserUpdate(data);
+				self.track.doBrowserUpdate(data);
 			}
 
 			this.handleClick = function(source, element, event) {
@@ -677,12 +675,12 @@ var info_discogs = function() {
 				} else if (element.hasClass('clickzoomimage')) {
 					imagePopup.create(element, event, element.next().val());
 				} else if (element.hasClass('clickgetdiscstuff')) {
-					get_disc_info(source, element, event);
+					get_disc_info(source, element, event);disc
 				} else if (element.hasClass('clickexpandbox')) {
 					let artistid = 'artist_'+element.attr('name');
 					info_panel_expand_box(
 						source, element, event,
-						artistmeta.discogs[artistid].data.name, me, artistmeta.discogs[artistid].data.uri
+						artistmeta.discogs[artistid].name, me, artistmeta.discogs[artistid].uri
 					);
 				} else if (element.hasClass('clickchooseposs')) {
 					choose_possibility(source, element, event);
@@ -756,7 +754,7 @@ var info_discogs = function() {
 				debug.debug(medebug,parent.nowplayingindex,"Getting data for artist with ID",id);
 				if (artistmeta.discogs['artist_'+id] === undefined) {
 					debug.debug(medebug,parent.nowplayingindex," ... retrieivng data");
-					discogs.artist.getInfo(
+					discogs.artist_getInfo(
 						'artist_'+id,
 						id,
 						self.artist.extraResponseHandler,
@@ -774,8 +772,8 @@ var info_discogs = function() {
 				// them earlier in another layout, and circular references where the child contains the parent.
 				var layout = new info_sidebar_layout({
 					expand: true,
-					expandid: artistmeta.discogs[id].data.id,
-					title: artistmeta.discogs[id].data.id.name,
+					expandid: artistmeta.discogs[id].id,
+					title: artistmeta.discogs[id].id.name,
 					type: 'artist',
 					source: me,
 					withbannerid: false
@@ -793,7 +791,7 @@ var info_discogs = function() {
 				debug.debug(medebug,parent.nowplayingindex,"Looking for release info for",name,"page",page);
 				if (artistmeta.discogs['discography_'+name+"_"+page] === undefined) {
 					debug.debug(medebug,"  ... retreiving them");
-					discogs.artist.getReleases(
+					discogs.artist_getReleases(
 						name,
 						page,
 						'discography_'+name,
@@ -809,10 +807,10 @@ var info_discogs = function() {
 			function putArtistReleases(data, div) {
 				var html = getReleaseHTML(data);
 				$('div[name="'+div+'"]').each(function() {
-					if ($(this).hasClass('expectingpage_'+data.data.pagination.page)) {
+					if ($(this).hasClass('expectingpage_'+data.pagination.page)) {
 						$(this).html(html);
 						$(this).addClass('full');
-						$(this).removeClass('expectingpage_'+data.data.pagination.page);
+						$(this).removeClass('expectingpage_'+data.pagination.page);
 					}
 				});
 			}
@@ -846,20 +844,6 @@ var info_discogs = function() {
 						}
 					},
 
-					// get_random_image: async function() {
-					// 	while (typeof artistmeta.discogs.artistid == 'undefined' || typeof artistmeta.discogs['artist_'+artistmeta.discogs.artistid] == 'undefined') {
-					// 		await new Promise(x => setTimeout(x, 500));
-					// 	}
-					// 	if (artistmeta.discogs['artist_'+artistmeta.discogs.artistid].data.images) {
-					// 		var images = get_other_images(artistmeta.discogs['artist_'+artistmeta.discogs.artistid].data.images, 'notanimage');
-					// 		debug.mark(medebug, 'Random Images', images);
-					// 		return images[Math.floor(Math.random()*images.length)];
-					// 	} else {
-					// 		return null;
-					// 	}
-					// },
-
-
 					extraResponseHandler: function(data) {
 						debug.debug(medebug,parent.nowplayingindex,"got extra artist data for",data.id,data);
 						if (data) {
@@ -872,11 +856,9 @@ var info_discogs = function() {
 						debug.debug(medebug,parent.nowplayingindex,"got stupidly extra artist data for",data.id,data);
 						if (data) {
 							artistmeta.discogs['artist_'+data.id] = data;
-							if (data.data) {
-								// Fill in any [a123456] or [a=123456] links in the main text body.
-								artistmeta.discogs.layout.fill_in_element('span.artists[name="'+data.data.id+'"]', data.data.name);
-								artistmeta.discogs.layout.element_to_link('span.artists[name="'+data.data.id+'"]', data.data.uri);
-							}
+							// Fill in any [a123456] or [a=123456] links in the main text body.
+							artistmeta.discogs.layout.fill_in_element('span.artists[name="'+data.id+'"]', data.name);
+							artistmeta.discogs.layout.element_to_link('span.artists[name="'+data.id+'"]', data.uri);
 						}
 					},
 
@@ -884,11 +866,9 @@ var info_discogs = function() {
 						debug.debug(medebug, 'got extra album info',data);
 						if (data) {
 							artistmeta.discogs['masters_'+data.id] = data;
-							if (data.data) {
-								// Fill in any [m123456] or [m=123456] links in the main text body.
-								artistmeta.discogs.layout.fill_in_element('span.masters[name="'+data.data.id+'"]', data.data.title);
-								artistmeta.discogs.layout.element_to_link('span.masters[name="'+data.data.id+'"]', data.data.uri);
-							}
+							// Fill in any [m123456] or [m=123456] links in the main text body.
+							artistmeta.discogs.layout.fill_in_element('span.masters[name="'+data.id+'"]', data.title);
+							artistmeta.discogs.layout.element_to_link('span.masters[name="'+data.id+'"]', data.uri);
 						}
 					},
 
@@ -896,28 +876,24 @@ var info_discogs = function() {
 						debug.debug(medebug, 'got extra album info',data);
 						if (data) {
 							artistmeta.discogs['releases_'+data.id] = data;
-							if (data.data) {
-								// Fill in any [r123456] or [r=123456] links in the main text body.
-								artistmeta.discogs.layout.fill_in_element('span.releases[name="'+data.data.id+'"]', data.data.title);
-								artistmeta.discogs.layout.element_to_link('span.releases[name="'+data.data.id+'"]', data.data.uri);
-							}
+							// Fill in any [r123456] or [r=123456] links in the main text body.
+							artistmeta.discogs.layout.fill_in_element('span.releases[name="'+data.id+'"]', data.title);
+							artistmeta.discogs.layout.element_to_link('span.releases[name="'+data.id+'"]', data.uri);
 						}
 					},
 
 					gotExtraLabelInfo: function(data) {
 						debug.debug(medebug, 'got extra label info',data);
-						if (data && data.data) {
-							// Fill in any [l123456] or [l=123456] links in the main text body.
-							artistmeta.discogs.layout.fill_in_element('span.labels[name="'+data.data.id+'"]', data.data.name);
-							artistmeta.discogs.layout.element_to_link('span.labels[name="'+data.data.id+'"]', data.data.uri);
-						}
+						// Fill in any [l123456] or [l=123456] links in the main text body.
+						artistmeta.discogs.layout.fill_in_element('span.labels[name="'+data.id+'"]', data.name);
+						artistmeta.discogs.layout.element_to_link('span.labels[name="'+data.id+'"]', data.uri);
 					},
 
 					releaseResponseHandler: function(data) {
 						debug.debug(medebug,parent.nowplayingindex,"got release data for",data.id,data);
 						if (data) {
-							artistmeta.discogs[data.id+"_"+data.data.pagination.page] = data;
-							putArtistReleases(artistmeta.discogs[data.id+"_"+data.data.pagination.page], data.id);
+							artistmeta.discogs[data.id+"_"+data.pagination.page] = data;
+							putArtistReleases(artistmeta.discogs[data.id+"_"+data.pagination.page], data.id);
 						}
 					},
 

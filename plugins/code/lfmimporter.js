@@ -62,7 +62,7 @@ var lfmImporter = function() {
 
 	function getNextRow() {
 		var data = structuredClone(alldata[alloffset]);
-		lastfm.track.getInfo( { artist: data.Albumartist, track: data.Title },
+		lastfm.track_getInfo( { artist: data.Albumartist, track: data.Title },
 								lfmResponseHandler,
 								lfmResponseHandler,
 								alloffset);
@@ -70,11 +70,13 @@ var lfmImporter = function() {
 		alloffset++;
 	}
 
-	function lfmResponseHandler(data, reqid) {
+	function lfmResponseHandler(data) {
 		if (alldata.length == 0) {
 			// We got a callback after we were closed. Just ignore it.
 			return;
 		}
+		debug.log("LFMIMPORTER", 'Track Info', data);
+		let reqid = data.id;
 		row = $('#lfmitable').children('tr[name="'+alldata[reqid].TTindex+'"]');
 		if (data && !data.error) {
 			var de = new lfmDataExtractor(data.track);
