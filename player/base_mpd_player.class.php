@@ -1496,7 +1496,7 @@ class base_mpd_player {
 				$options['albumArtist'] = $this->current_song['albumartist'];
 			}
 			$lfm = new lastfm();
-			$lfm->scrobble($options);
+			$lfm->scrobble($options, false);
 		}
 	}
 
