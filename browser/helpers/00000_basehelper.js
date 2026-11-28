@@ -47,9 +47,9 @@ class basehelper {
 	handle_error(req, err) {
 		// There aren't many errors that will make fetch come this way
 		debug.error(this.medebug,"Request error",err);
-		this.check_error(data);
+		this.check_error(err);
 		data = {error: format_remote_api_error(this.ERROR_TOKEN, err)};
-		req.fail(data);
+		req.fail(err);
 		return this.THROTTLE_TIME;
 	}
 

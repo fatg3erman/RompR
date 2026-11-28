@@ -375,6 +375,19 @@ class poDatabase extends database {
 
 	public function getNewPodcast($url, $subbed = 1, $gettracks = true) {
 		logger::mark("PODCASTS", "Getting podcast",$url);
+
+		$boobs = [
+			'feedUrl' => $url,
+			'collectionName' => null,
+			'artistName' => null
+		];
+		if ($this->check_if_podcast_is_subscribed($boobs)) {
+			logger::warn("PODCASTS", "  Already subscribed to podcast",$url);
+			header("HTTP/1.0 418 I'm a teapot");
+			print 'You are already to subscrtibed to '.$url;
+			exit(0);
+		}
+
 		$newpodid = null;
 		$podcast = $this->parse_rss_feed($url, false, null, $gettracks);
 		if ($podcast === false || $podcast === null) {
@@ -383,14 +396,15 @@ class poDatabase extends database {
 			print 'Could not download RSS feed '.$url;
 			exit(0);
 		}
-		$r = $this->check_if_podcast_is_subscribed(array(  'feedUrl' => $podcast['FeedURL'],
-													'collectionName' => $podcast['Title'],
-													'artistName' => $podcast['Artist']));
-		if (count($r) > 0) {
-			foreach ($r as $a) {
-				logger::warn("PODCASTS", "  Already subscribed to podcast",$a['Title']);
-			}
-			header('HTTP/1.0 404 Not Found');
+
+		$boobs = [
+			'feedUrl' => null,
+			'collectionName' => $podcast['Title'],
+			'artistName' => $podcast['Artist']
+		];
+		if ($this->check_if_podcast_is_subscribed($boobs)) {
+			logger::warn("PODCASTS", "  Already subscribed to podcast",$podcast['Title']);
+			header("HTTP/1.0 418 I'm a teapot");
 			print 'You are already to subscrtibed to '.$podcast['Title'];
 			exit(0);
 		}
@@ -1156,6 +1170,7 @@ class poDatabase extends database {
 		if ($url === null) {
 			logger::warn("PODCASTS", "  Failed to find URL for podcast",$channel);
 			header('HTTP/1.0 404 Not Found');
+			print "Could not find a URL to download ".$obj->title;
 			exit(0);
 		}
 		// The file size reported in the RSS is often VERY inaccurate. Probably based on raw audio prior to converting to MP3
@@ -1295,14 +1310,15 @@ class poDatabase extends database {
 				);
 			} else {
 				logger::error('PODCASTS', 'Failed to download',$key, $channel, $url);
-				header('HTTP/1.0 404 Not Found');
 				system (escapeshellarg('rm -fR prefs/podcasts/'.$channel.'/'.$key));
 				header('HTTP/1.0 404 Not Found');
+				print "Failed to download ".$url;
 				exit(0);
 			}
 		} else {
 			logger::warn("PODCASTS", 'Failed to create directory prefs/podcasts/'.$channel.'/'.$key);
-			header('HTTP/1.0 404 Not Found');
+			header("HTTP/1.0 418 I'm a teapot");
+			print "Failed to create directory prefs/podcasts/'.$channel.'/'.$key";
 			exit(0);
 		}
 
@@ -1357,11 +1373,7 @@ class poDatabase extends database {
 					$podcast['feedURL'] = $podcast['feedUrl'];
 				}
 				if (array_key_exists('feedURL', $podcast)) {
-					$r = $this->check_if_podcast_is_subscribed($podcast);
-					if (count($r) > 0) {
-						foreach ($r as $a) {
-							logger::trace("PODCASTS", "  Search found EXISTING podcast ".$a['Title']);
-						}
+					if ($this->check_if_podcast_is_subscribed($podcast)) {
 						continue;
 					}
 
@@ -1406,7 +1418,8 @@ class poDatabase extends database {
 	}
 
 	private function check_if_podcast_is_subscribed($podcast) {
-		return $this->sql_prepare_query(false, PDO::FETCH_ASSOC, null, null, "SELECT Title FROM Podcasttable WHERE Subscribed = 1 AND (FeedURL = ? OR (Title = ? AND Artist = ?))", $podcast['feedUrl'], $podcast['collectionName'], $podcast['artistName']);
+		$r =  $this->sql_prepare_query(false, PDO::FETCH_ASSOC, null, null, "SELECT Title FROM Podcasttable WHERE Subscribed = 1 AND (FeedURL = ? OR (Title = ? AND Artist = ?))", $podcast['feedUrl'], $podcast['collectionName'], $podcast['artistName']);
+		return (count($r) > 0);
 	}
 
 	public function setPlaybackProgress($progress, $uri, $name) {
