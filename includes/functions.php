@@ -980,7 +980,7 @@ function printFileSearch(&$tree) {
 function printFileItem($displayname, $fullpath, $time) {
 	global $prefs;
 	$ext = strtolower(pathinfo($fullpath, PATHINFO_EXTENSION));
-	print '<div class="clickable clicktrack playable ninesix draggable indent containerbox line" name="'.
+	print '<div class="clickable clicktrack playable ninesix draggable indent containerbox line dirbrowse" name="'.
 		rawurlencode($fullpath).'">';
 
 	if (prefs::get_pref('music_directory_albumart') != '' &&
@@ -1004,7 +1004,7 @@ function printFileItem($displayname, $fullpath, $time) {
 }
 
 function printPlaylistItem($displayname, $fullpath) {
-	print '<div class="clickable clickcue playable ninesix draggable indent containerbox line" name="'.
+	print '<div class="clickable clickcue playable ninesix draggable indent containerbox line dirbrowse" name="'.
 		rawurlencode($fullpath).'">';
 	print '<i class="icon-doc-text fixed collectionitem"></i>';
 	print '<div class="expand">'.$displayname.'</div>';

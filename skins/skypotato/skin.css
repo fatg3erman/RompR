@@ -468,6 +468,10 @@ button.spinable.icon-spin6 {
 	margin-left:12px;
 }
 
+.indent.dirmenu {
+	margin-left: 20px;
+}
+
 .buttonchange {
 	text-align:center;
 }

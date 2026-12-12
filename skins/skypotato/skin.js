@@ -851,7 +851,7 @@ var layoutProcessor = function() {
 				if (n.indexOf('_') == -1) {
 					return makeNewPanel(element, name);
 				} else {
-					return $('<div>', {id: name, class: 'indent containerbox wrap fullwidth notfilled removeable is-albumlist', style: 'display: none'}).insertAfter(element);
+					return $('<div>', {id: name, class: 'indent containerbox wrap fullwidth notfilled removeable is-albumlist dirmenu', style: 'display: none'}).insertAfter(element);
 				}
 			} else if (element.hasClass('searchdir')) {
 
