@@ -38,8 +38,8 @@ function download_image_file($url, $outfile) {
 		if ($d->get_data_to_file($outfile, true)) {
 			logger::core("GETREMOTEIMAGE", "Cached Image ".$outfile);
 			$content_type = $d->get_content_type();
-			logger::core("GETREMOTEIMAGE", "  ... Content Type is ".$content_type);
-			if (substr($content_type,0,5) != 'image' && $content_type != 'application/octet-stream') {
+			logger::log("GETREMOTEIMAGE", "  ... Content Type is ".$content_type);
+			if (substr($content_type,0,5) != 'image' && $content_type != 'application/octet-stream' && $content_type != 'binary/octet-stream') {
 				logger::warn("GETREMOTEIMAGE", $url,"is not an image file! ");
 				unlink($outfile);
 				return false;

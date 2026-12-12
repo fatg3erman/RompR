@@ -992,6 +992,8 @@ class base_mpd_player {
 		$this->mpd_status = $this->get_status();
 		$this->mpd_status['consume'] = $this->get_consume($this->mpd_status['consume']);
 
+		$query_start = microtime(true);
+
 		//
 		// If we got an error from the command list and NOT from 'status',
 		// make sure we report the command list error back
@@ -1046,6 +1048,13 @@ class base_mpd_player {
 		}
 
 		$this->mpd_status['db_updated'] = $this->db_updated;
+
+		if (isset($this->mpd_status['elapsed'])) {
+			$this->mpd_status['elapsed'] += (microtime(true) - $query_start);
+		} else {
+			$this->mpd_status['elapsed'] = 0;
+		}
+		$this->mpd_status['trackstarttime'] = time() - $this->mpd_status['elapsed'];
 		return $this->mpd_status;
 
 	}

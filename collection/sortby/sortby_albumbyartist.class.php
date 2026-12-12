@@ -58,9 +58,11 @@ class sortby_albumbyartist extends sortby_base {
 		logger::debug('SORTBY_ALBUMBYARTIST', 'Generating Album Root List');
 		$count = 0;
 		$current_artist = null;
+		uibits::pre_radio();
 		foreach ($this->root_sort_query() as $album) {
 			if ($album['Artistname'] != $current_artist) {
 				$current_artist = $album['Artistname'];
+				uibits::end_section();
 				print $this->artistBanner($current_artist, $album['AlbumArtistindex']);
 			}
 			if (!$this->forceartistname) {
@@ -70,6 +72,8 @@ class sortby_albumbyartist extends sortby_base {
 			print uibits::albumHeader($album);
 			$count++;
 		}
+		uibits::end_section();
+		uibits::post_radio();
 		return $count;
 	}
 
@@ -95,17 +99,22 @@ class sortby_albumbyartist extends sortby_base {
 	}
 
 	public function output_album_fragment($albumindex) {
-		logger::log('SORTBY_ALBUMBYARTIST','Generating artist fragment',$this->why,'artist',$albumindex);
+		logger::log('SORTBY_ALBUMBYARTIST','Generating album fragment',$this->why,'artist',$albumindex);
 		$singleheader = $this->initial_root_insert();
+		$artistindex = null;
 		foreach ($this->root_sort_query() as $album) {
 			if ($album['Albumindex'] != $albumindex) {
 				$singleheader['type'] = 'insertAfter';
 				$singleheader['where'] = $this->why.'album'.$album['Albumindex'];
+				$artistindex = $album['AlbumArtistindex'];
 			} else {
 				$album['Artistname'] = null;
 				$singleheader['html'] = uibits::albumHeader($album);
 				$singleheader['id'] = $album['id'];
-				// $singleheader['why'] = $this->why;
+				if ($artistindex != $album['AlbumArtistindex']) {
+					$singleheader['type'] = 'insertAfterArtist';
+					$singleheader['where'] = $this->why.'artist'.$album['AlbumArtistindex'];
+				}
 				return $singleheader;
 			}
 		}
@@ -116,10 +125,9 @@ class sortby_albumbyartist extends sortby_base {
 		foreach ($result as $mod) {
 			$atc = $this->artist_albumcount($mod['AlbumArtistindex']);
 			logger::log("SORTBY_ALBUMBYARTIST", "Artist",$mod['AlbumArtistindex'],"has",$atc,$this->why,"albums we need to consider");
-			// Modified artists also go in as deleted - since the 'root' item in this case is an artist banner
-			// and we only do inserts after album IDs, we always remove and then re-insert the banners.
-			prefs::$database->returninfo['deletedartists'][] = $this->why.'artist'.$mod['AlbumArtistindex'];
-			if ($atc > 0) {
+			if ($atc == 0) {
+				prefs::$database->returninfo['deletedartists'][] = $this->why.'artist'.$mod['AlbumArtistindex'];
+			} else {
 				prefs::$database->returninfo['modifiedartists'][] = $this->output_root_fragment($mod['AlbumArtistindex']);
 			}
 		}
@@ -139,6 +147,21 @@ class sortby_albumbyartist extends sortby_base {
 				prefs::$database->returninfo['modifiedalbums'][] = $r;
 			}
 		}
+	}
+
+	public function get_added_tracks() {
+		$albumprefix = $this->why."album";
+		prefs::$database->returninfo['addedtracks'] =
+			prefs::$database->generic_sql_query(
+				"SELECT
+					CONCAT('$albumprefix', Albumindex) AS albumindex,
+					Uri AS trackuri,
+					isAudioBook AS isaudiobook
+				FROM
+					Tracktable JOIN Albumtable USING (Albumindex)
+				WHERE
+					justAdded = 1 AND Hidden = 0"
+			);
 	}
 
 }

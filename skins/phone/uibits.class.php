@@ -11,35 +11,75 @@ class uibits extends ui_elements {
 		return $h;
 	}
 
+	// public static function albumHeader($obj) {
+	// 	$obj = array_merge(self::DEFAULT_ALBUM_PARAMS, $obj);
+	// 	$h = '';
+
+	// 	// In this skin, no albumheaders are playable except for radio channels, so anything with a
+	// 	// streamuri is not openable and anything without one is openable
+
+	// 	if ($obj['streamuri']) {
+	// 		$h .= '<div class="clickstream playable clickicon '.$obj['class'].'" name="'.rawurlencode($obj['streamuri']).'" streamname="'.$obj['streamname'].'" streamimg="'.$obj['streamimg'].'">';
+	// 	} else {
+	// 		if ($obj['plpath'])
+	// 			$h .= '<input type="hidden" name="dirpath" value="'.$obj['plpath'].'" />';
+
+	// 		$h .= '<div class="openmenu menu '.$obj['class'].'" name="'.$obj['id'].'">';
+	// 	}
+	// 	$h .= '<div class="containerbox menuitem">';
+	// 	$h .= '<div class="smallcover fixed">';
+	// 	$albumimage = new baseAlbumImage(array('baseimage' => $obj['Image']));
+	// 	$h .= $albumimage->html_for_image($obj, 'smallcover fixed', 'small');
+	// 	$h .= '</div>';
+	// 	$h .= domainHtml($obj['AlbumUri']);
+	// 	$h .= artistNameHtml($obj);
+
+	// 	if ($obj['podcounts'])
+	// 		$h .= $obj['podcounts'];
+
+	// 	$h .= '</div>';
+	// 	$h .= '<div class="progressbar invisible wafflything"><div class="wafflebanger"></div></div>';
+	// 	$h .= '</div>';
+	// 	return $h;
+	// }
+
 	public static function albumHeader($obj) {
 		$obj = array_merge(self::DEFAULT_ALBUM_PARAMS, $obj);
-		$h = '';
+
+		$h = '<div class="collectionitem fixed selecotron clearfix">';
 
 		// In this skin, no albumheaders are playable except for radio channels, so anything with a
 		// streamuri is not openable and anything without one is openable
 
 		if ($obj['streamuri']) {
-			$h .= '<div class="clickstream playable clickicon '.$obj['class'].'" name="'.rawurlencode($obj['streamuri']).'" streamname="'.$obj['streamname'].'" streamimg="'.$obj['streamimg'].'">';
+			$h .= '<div class="containerbox wrap clickstream playable draggable clickicon '.$obj['class'].'" name="'.rawurlencode($obj['streamuri']).'" streamname="'.$obj['streamname'].'" streamimg="'.$obj['streamimg'].'">';
 		} else {
 			if ($obj['plpath'])
 				$h .= '<input type="hidden" name="dirpath" value="'.$obj['plpath'].'" />';
 
-			$h .= '<div class="openmenu menu '.$obj['class'].'" name="'.$obj['id'].'">';
+			$h .= '<div class="containerbox openmenu menu '.$obj['class'].'" name="'.$obj['id'].'">';
 		}
-		$h .= '<div class="containerbox menuitem">';
-		$h .= '<div class="smallcover fixed">';
+
+		$h .= '<div class="helpfulalbum expand">';
 		$albumimage = new baseAlbumImage(array('baseimage' => $obj['Image']));
-		$h .= $albumimage->html_for_image($obj, 'smallcover fixed', 'small');
-		$h .= '</div>';
-		$h .= domainHtml($obj['AlbumUri']);
-		$h .= artistNameHtml($obj);
+		$h .= $albumimage->html_for_image($obj, 'jalopy', 'medium');
 
 		if ($obj['podcounts'])
 			$h .= $obj['podcounts'];
 
-		$h .= '</div>';
+		$h .= '<div class="tagh albumthing">';
 		$h .= '<div class="progressbar invisible wafflything"><div class="wafflebanger"></div></div>';
+		$h .= '<div class="title-menu">';
+
+		$h .= domainHtml($obj['AlbumUri']);
+		$h .= artistNameHtml($obj);
+
 		$h .= '</div>';
+		$h .= '</div>';
+		$h .= '</div>';
+		$h .= '</div>';
+		$h .= '</div>';
+
 		return $h;
 	}
 
@@ -51,16 +91,28 @@ class uibits extends ui_elements {
 		if ($fragment || $who == 'root') {
 			return '';
 		}
-		$html = '<div class="menu backmenu openmenu" name="'.$why.$what.$who.'">';
+		$html = '<div class="collectionpanel containerbox wrap">';
+		$html .= '<div class="menu backmenu openmenu" name="'.$why.$what.$who.'">';
 		$html .='</div>';
 		$html .= uibits::ui_config_header([
 			'label_text' => $artist,
+			'title_class' => 'bumfinger',
 			'lefticon' => self::get_header_icon($why, $what)
 		]);
 		if ($playall) {
-			$html .= '<div class="textcentre clickalbum playable ninesix noselect" name="'.$why.$what.$who.'">'.language::gettext('label_play_all').'</div>';
+			$html .= '<div class="configtitle bumfinger"><div class="textcentre expand clickalbum playable ninesix noselect" name="'.$why.$what.$who.'">'.language::gettext('label_play_all').'</div></div>';
 		}
 		return $html;
+	}
+
+	public static function endAlbumMenu() {
+		return '</div>';
+	}
+
+	public static function end_section() {
+		for ($i = 0; $i < 4; $i++) {
+			print '<div class="collectionitem collection_spacer"></div>';
+		}
 	}
 
 	private static function get_header_icon($why, $what) {
@@ -80,6 +132,14 @@ class uibits extends ui_elements {
 			}
 		}
 		return null;
+	}
+
+	public static function pre_radio() {
+		print '<div class="another_holder_div">';
+	}
+
+	public static function post_radio() {
+		print '</div>';
 	}
 
 	public static function trackControlHeader($why, $what, $who, $when, $dets) {
@@ -102,7 +162,7 @@ class uibits extends ui_elements {
 		$c = ($printcontainer) ? "searchdir" : "directory";
 		print '<input type="hidden" name="dirpath" value="'.rawurlencode($fullpath).'" />';
 		print '<div class="'.$c.' openmenu menu containerbox menuitem" name="'.$prefix.$dircount.'">';
-		print '<i class="icon-folder-open-empty fixed collectionitem"></i>';
+		print '<i class="icon-folder-open-empty fixed"></i>';
 		print '<div class="expand">'.htmlentities(urldecode($displayname)).'</div>';
 		print '</div>';
 		if ($printcontainer) {
@@ -122,7 +182,7 @@ class uibits extends ui_elements {
 		print '<input type="hidden" value="'.rawurlencode($att['URL']).'" />';
 		print '<input type="hidden" value="'.rawurlencode($att['text']).'" />';
 		print '<div class="menu openmenu '.$prefix.' directory containerbox menuitem is-coverable" name="'.$prefix.'_'.$name.'">';
-		print '<i class="icon-folder-open-empty fixed collectionitem"></i>';
+		print '<i class="icon-folder-open-empty fixed"></i>';
 		print '<div class="expand">'.$att['text'].'</div>';
 		print '</div>';
 		if ($closeit) {

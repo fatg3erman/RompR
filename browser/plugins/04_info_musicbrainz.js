@@ -32,7 +32,9 @@ var info_musicbrainz = function() {
 	}
 
 	function getArtistHTML(layout, data, artistmeta, artistobj) {
+
 		if (data.error) {
+			debug.log(medebug, "Displaying error", data.error);
 			layout.display_error(data.error);
 			layout.finish(null, null);
 			return;
@@ -92,7 +94,7 @@ var info_musicbrainz = function() {
 			language.gettext("discogs_discography", [data.name.toUpperCase()])
 		)
 
-		artistmeta.musicbrainz.bioholder = layout.add_non_flow_box();
+		artistmeta.musicbrainz['bioholder'+data.id] = layout.add_non_flow_box();
 
 		layout.finish('http://musicbrainz.org/artist/'+data.id, data.name);
 
@@ -117,7 +119,22 @@ var info_musicbrainz = function() {
 			}
 			return a;
 		});
+
+		var final_list = [];
 		artists.forEach(function(artist) {
+			var found = false;
+			final_list.forEach(function(gawd) {
+				if (gawd.artist.id == artist.artist.id) {
+					gawd.a_years += ' ' + artist.a_years;
+					found = true;
+				}
+			});
+			if (!found) {
+				final_list.push(artist);
+			}
+		});
+
+		final_list.forEach(function(artist) {
 			layout.add_dropdown_box(layout.add_flow_box(''), 'clickdoartist', artist.artist.id, artist.artist.id, artist.artist.name+' '+artist.a_years);
 		});
 	}

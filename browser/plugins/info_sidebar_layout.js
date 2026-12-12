@@ -239,6 +239,10 @@ function info_html_layout(options) {
 
 	}
 
+	this.visible = function() {
+		return self.html.is(':visible');
+	}
+
 	this.get_contents = function() {
 		return self.everything;
 	}
@@ -361,12 +365,15 @@ $.widget('rompr.imageMasonry', {
 	options: {
 		images: [],
 		class: 'spotify_album_masonry',
-		id: 'buggery_'+Date.now()
+		id: null
 	},
 
 	_create: function() {
 		var self = this;
 		this.element.empty();
+		if (self.options.id == null) {
+			self.options.id = 'buggery_'+Date.now();
+		}
 		this.element.attr('id', self.options.id)
 		if (typeof(IntersectionObserver) == 'function') {
 			//
@@ -393,6 +400,7 @@ $.widget('rompr.imageMasonry', {
 				.appendTo(self.element))
 			);
 		});
+
 		this.element.imagesLoaded(function() {
 			if (typeof(IntersectionObserver) == 'function') {
 				self.element.get().forEach(d => self.observer.observe(d));

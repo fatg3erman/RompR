@@ -27,7 +27,7 @@ async function checkProgress() {
 				playlist.radioManager.checkStatus();
 			}
 			if (player.status.state == 'play') {
-				player.status.progress = (Date.now()/1000) - player.controller.trackstarttime;
+				player.status.progress = (Date.now()/1000) - player.status.trackstarttime;
 			} else {
 				player.status.progress = player.status.elapsed;
 			}

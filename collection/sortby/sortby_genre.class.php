@@ -67,15 +67,15 @@ class sortby_genre extends sortby_base {
 	}
 
 	public function output_root_fragment($genreindex) {
-		logger::log('SORTBY_GENRE','Generating genre fragment',$this->why,'genre',$genreindex);
+		logger::log('SORTBY_GENRE','Generating genre fragment',$this->why,$this->what,$genreindex);
 		$singleheader = $this->initial_root_insert();
 		foreach ($this->root_sort_query() as $genre) {
 			if ($genre['Genreindex'] != $genreindex) {
 				$singleheader['type'] = 'insertAfter';
-				$singleheader['where'] = $this->why.'genre'.$genre['Genreindex'];
+				$singleheader['where'] = $this->why.$this->what.$genre['Genreindex'];
 			} else {
-				$singleheader['html'] = uibits::artistHeader($this->why.'genre'.$genre['Genreindex'], $genre['Genre']);
-				$singleheader['id'] = $this->why.'genre'.$genreindex;
+				$singleheader['html'] = uibits::artistHeader($this->why.$this->what.$genre['Genreindex'], $genre['Genre']);
+				$singleheader['id'] = $this->why.$this->what.$genreindex;
 				return $singleheader;
 			}
 		}
@@ -85,66 +85,122 @@ class sortby_genre extends sortby_base {
 		logger::log("SORTBY_GENRE", "Generating albums for",$this->why,$this->what,$this->who);
 		$count = 0;
 		if ($do_controlheader) {
-			print uibits::albumControlHeader(false, $this->why, 'genre', $this->who, $this->getGenreName());
+			print uibits::albumControlHeader(false, $this->why, $this->what, $this->who, $this->getGenreName());
 		}
 		$current_artist = null;
+		uibits::pre_radio();
 		foreach ($this->album_sort_query($force_artistname) as $album) {
 			if (static::SORT_BY_ARTIST && $album['Artistname'] != $current_artist) {
 				$current_artist = $album['Artistname'];
-				print $this->artistBanner($current_artist, $album['AlbumArtistindex']);
+				uibits::end_section();
+				print $this->artistBanner($current_artist, $album['AlbumArtistindex'], $this->who);
 			}
 			print uibits::albumHeader($album);
 			$count++;
 		}
+		uibits::end_section();
 		if ($count == 0 && $this->why != 'a') {
 			uibits::noAlbumsHeader();
 		}
+		uibits::post_radio();
 		return $count;
 	}
 
 	public function output_album_fragment($albumindex, $force_artistname = true, $do_controlheader = true) {
-		logger::log("SORTBY_ARTIST", "Generating album header fragment",$this->why,'album',$albumindex);
+		logger::log("SORTBY_GENRE", "Generating album header fragment",$this->why,'album',$albumindex, $this->what);
 		$singleheader = $this->initial_album_insert($this->why);
+		$artistindex = null;
 		foreach ($this->album_sort_query($force_artistname) as $album) {
 			if ($album['Albumindex'] != $albumindex) {
 				$singleheader['where'] = $this->why.'album'.$album['Albumindex'];
 				$singleheader['type'] = 'insertAfter';
+				$artistindex = $album['AlbumArtistindex'];
 			} else {
 				$singleheader['html'] = uibits::albumHeader($album);
 				$singleheader['id'] = $this->why.'album'.$albumindex;
+				if (static::SORT_BY_ARTIST && $artistindex != $album['AlbumArtistindex']) {
+					$temp = $singleheader;
+					$temp['id'] = $this->why.'artist'.$album['AlbumArtistindex'].'_'.$this->who;;
+					$temp['html'] = $this->artistBanner(
+						prefs::$database->simple_query('Artistname', 'Artisttable', 'Artistindex', $album['AlbumArtistindex'], 'Whoops'),
+						$album['AlbumArtistindex'],
+						$this->who
+					);
+					prefs::$database->returninfo['modifiedartists'][] = $temp;
+					$singleheader['type'] = 'insertAfterArtist';
+					$singleheader['where'] = $this->why.'artist'.$album['AlbumArtistindex'].'_'.$this->who;;
+				}
 				return $singleheader;
 			}
 		}
 	}
 
 	public function get_modified_root_items() {
-		$result = prefs::$database->generic_sql_query('SELECT DISTINCT Genreindex FROM Albumtable JOIN Tracktable USING (Albumindex) WHERE justUpdated = 1');
+		logger::log("GENRE", 'Getting modded genres', $this->why, $this->what);
+		$result = prefs::$database->generic_sql_query('SELECT DISTINCT Genreindex FROM Albumtable JOIN Tracktable USING (Albumindex) WHERE justUpdated = 1 AND Genreindex IS NOT NULL');
 		foreach ($result as $mod) {
+			logger::log("SORTBY_GENRE", "  Genre",$mod['Genreindex'],"has modified",$this->why,"albums");
+			prefs::$database->returninfo['modifiedartists'][] = $this->output_root_fragment($mod['Genreindex']);
+		}
+		$result = prefs::$database->get_genre_bits();
+		foreach ($result as $mod) {
+			logger::log("GENREBITS_A",$mod['Albumindex'], $mod['Genreindex']);
 			$atc = $this->genre_albumcount($mod['Genreindex']);
-			logger::log("SORTBY_ARTIST", "  Genre",$mod['Genreindex'],"has",$atc,$this->why,"albums we need to consider");
 			if ($atc == 0) {
-				prefs::$database->returninfo['deletedartists'][] = $this->why.'genre'.$mod['Genreindex'];
-			} else {
-				prefs::$database->returninfo['modifiedartists'][] = $this->output_root_fragment($mod['Genreindex']);
+				logger::log("SORTBY_GENRE", "  Genre",$mod['Genreindex'],"has",$atc,$this->why,"albums");
+				prefs::$database->returninfo['deletedartists'][] = $this->why.$this->what.$mod['Genreindex'];
 			}
 		}
 	}
 
 	public function get_modified_albums() {
-		$result = prefs::$database->generic_sql_query('SELECT DISTINCT Albumindex, Genreindex FROM Albumtable JOIN Tracktable USING (Albumindex) WHERE justUpdated = 1');
+		logger::log("GENRE", 'Getting modded albums', $this->why, $this->what);
+		$result = prefs::$database->generic_sql_query('SELECT DISTINCT Albumindex, AlbumArtistindex, Genreindex FROM Albumtable JOIN Tracktable USING (Albumindex) WHERE justUpdated = 1 AND Genreindex IS NOT NULL');
 		foreach ($result as $mod) {
+			logger::log("SORTBY_GENRE", $this->why,"Album",$mod['Albumindex'],"genre",$mod['Genreindex'],"has been modified");
+			$lister_class = 'sortby_'.$this->what;
+			logger::log("SORTBY_GENRE", "Lister class is", $lister_class, $this->why.$this->what.$mod['Genreindex']);
+			$lister = new $lister_class($this->why.$this->what.$mod['Genreindex']);
+			$r = $lister->output_album_fragment($mod['Albumindex']);
+			$lister = new $lister_class($this->why.'album'.$mod['Albumindex']);
+			$r['tracklist'] = $lister->output_track_list(true);
+			prefs::$database->returninfo['modifiedalbums'][] = $r;
+		}
+		// Get the list of Genres that have had tracks deleted from them, we need the ModifiedGenres table because the above JOIN doesn't work for this
+		$result = prefs::$database->get_genre_bits();
+		foreach ($result as $mod) {
+			logger::log("GENREBITS",$mod['Albumindex'], $mod['Genreindex']);
 			$atc = $this->album_genre_trackcount($mod['Albumindex'], $mod['Genreindex']);
-			logger::log("SORTBY_ARTIST", "  Album",$mod['Albumindex'],"has",$atc,$this->why,"tracks we need to consider");
 			if ($atc == 0) {
+				logger::log("SORTBY_GENRE", "  Album",$mod['Albumindex'],"genre",$mod['Genreindex'],"has",$atc,$this->why,"tracks");
 				prefs::$database->returninfo['deletedalbums'][] = $this->why.'album'.$mod['Albumindex'];
-			} else {
-				$lister = new sortby_genre($this->why.'genre'.$mod['Genreindex']);
-				$r = $lister->output_album_fragment($mod['Albumindex']);
-				$lister = new sortby_genre($this->why.'album'.$mod['Albumindex']);
-				$r['tracklist'] = $lister->output_track_list(true);
-				prefs::$database->returninfo['modifiedalbums'][] = $r;
+				if (static::SORT_BY_ARTIST) {
+					$aai = prefs::$database->simple_query("AlbumArtistindex", 'Albumtable', 'Albumindex', $mod['Albumindex'], null);
+					$atc = $this->artist_genre_albumcount($aai, $mod['Genreindex']);
+					if ($atc == 0) {
+						logger::log("SORTBY_GENRE", "  Artist", $aai, "has no",$this->why,"tracks");
+						prefs::$database->returninfo['deletedartists'][] = $this->why.'artist'.$aai.'_'.$mod['Genreindex'];
+					}
+				}
 			}
 		}
+	}
+
+	public function get_added_tracks() {
+		$artistprefix = $this->why.$this->what;
+		$albumprefix = $this->why."album";
+		prefs::$database->returninfo['addedtracks'] =
+			prefs::$database->generic_sql_query(
+				"SELECT
+					CONCAT('$artistprefix', Genreindex) aS artistindex,
+					CONCAT('$albumprefix', Albumindex) AS albumindex,
+					Uri AS trackuri,
+					isAudioBook AS isaudiobook
+				FROM
+					Tracktable JOIN Albumtable USING (Albumindex)
+				WHERE
+					justAdded = 1 AND Hidden = 0"
+			);
 	}
 
 	private function getGenreName() {
@@ -154,7 +210,7 @@ class sortby_genre extends sortby_base {
 	public function initial_album_insert() {
 		return array (
 			'type' => 'insertAtStart',
-			'where' => $this->why.'genre'.$this->who,
+			'where' => $this->why.$this->what.$this->who,
 			'why' => $this->why
 		);
 	}
@@ -189,6 +245,24 @@ class sortby_genre extends sortby_base {
 			$albumindex,
 			$genreindex
 		);
+	}
+
+	private function artist_genre_albumcount($aai, $genreindex) {
+		return prefs::$database->sql_prepare_query(false, null, 'num', 0,
+			"SELECT
+				COUNT(Albumindex) AS num
+			FROM
+				Albumtable LEFT JOIN Tracktable USING (albumindex)
+			WHERE
+				AlbumArtistindex = ?
+				AND Genreindex = ?
+				AND Hidden = 0
+				AND Uri IS NOT NULL
+				{$this->filter_track_on_why()}",
+			$aai,
+			$genreindex
+		);
+
 	}
 
 }

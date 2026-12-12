@@ -1479,6 +1479,8 @@ class poDatabase extends database {
 			$this->doPodcastHeader($obj, $subscribed);
 		}
 
+		uibits::end_section();
+
 	}
 
 }

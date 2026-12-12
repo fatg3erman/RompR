@@ -397,10 +397,11 @@ class database extends data_base {
 			return $this->generic_sql_query("CREATE TRIGGER track_update_trigger AFTER UPDATE ON Tracktable
 								FOR EACH ROW
 								BEGIN
-								IF (NEW.Hidden<>OLD.Hidden OR NEW.isAudiobook<>OLD.isAudiobook)
+								IF (NEW.Hidden<>OLD.Hidden OR NEW.isAudiobook<>OLD.isAudiobook OR NEW.isSearchResult<>OLD.isSearchResult)
 								THEN
 									UPDATE Albumtable SET justUpdated = 1 WHERE Albumindex = NEW.Albumindex;
 									UPDATE Albumtable SET justUpdated = 1 WHERE Albumindex = OLD.Albumindex;
+									INSERT INTO ModifiedGenres (Albumindex, Genreindex) VALUES (NEW.Albumindex, NEW.Genreindex);
 								END IF;
 								END;", true);
 		}
@@ -409,6 +410,7 @@ class database extends data_base {
 	}
 
 	protected function create_update_triggers() {
+
 		if ($this->trigger_not_exists('Ratingtable', 'rating_update_trigger')) {
 			if (!$this->generic_sql_query("CREATE TRIGGER rating_update_trigger AFTER UPDATE ON Ratingtable
 								FOR EACH ROW
@@ -466,7 +468,10 @@ class database extends data_base {
 		if ($this->trigger_not_exists('Tracktable', 'track_delete_trigger')) {
 			return $this->generic_sql_query("CREATE TRIGGER track_delete_trigger AFTER DELETE ON Tracktable
 								FOR EACH ROW
-								UPDATE Albumtable SET justUpdated = 1 WHERE Albumindex = OLD.Albumindex;", true);
+								BEGIN
+									UPDATE Albumtable SET justUpdated = 1 WHERE Albumindex = OLD.Albumindex;
+									INSERT INTO ModifiedGenres (Albumindex, Genreindex) VALUES (OLD.Albumindex, OLD.Genreindex);
+								END;", true);
 		}
 		return true;
 	}
@@ -625,6 +630,15 @@ class database extends data_base {
 			$title
 		);
 	}
+
+	public function genre_remove_bits() {
+		$this->generic_sql_query("TRUNCATE TABLE ModifiedGenres", true);
+	}
+
+	public function get_genre_bits() {
+		return $this->generic_sql_query("SELECT DISTINCT Albumindex, Genreindex FROM ModifiedGenres WHERE Genreindex IS NOT NULL");
+	}
+
 
 }
 ?>

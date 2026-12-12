@@ -134,10 +134,12 @@ create_body_tag('phone');
 		'label' => 'button_internet_radio',
 		'icon_size' => 'smallicon'
 	]);
+	print '<div class="containerbox wrap">';
 	$sp = glob("streamplugins/*.php");
 	foreach($sp as $p) {
 		include($p);
 	}
+	print "</div>";
 	?>
 </div>
 

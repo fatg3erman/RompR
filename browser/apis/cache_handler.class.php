@@ -38,7 +38,7 @@ class cache_handler extends url_downloader {
 
 	private function check_timer() {
 		while (time() < $this->timer + $this->throttle_time) {
-			sleep(0.1);
+			sleep(0.5);
 		}
 	}
 

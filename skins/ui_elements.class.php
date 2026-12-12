@@ -778,12 +778,29 @@ class ui_elements {
 
 	}
 
+	public static function endAlbumMenu() {
+		return '';
+	}
+
+
+	public static function pre_radio() {
+
+	}
+
+	public static function post_radio() {
+
+	}
+
 	public static function resume_bar($pos, $length, $name, $uri, $type) {
 		print '<input type="hidden" class="resumepos" value="'.$pos.'" />';
 		print '<input type="hidden" class="length" value="'.$length.'" />';
 		print '<input type="hidden" class="bookmark" value="'.$name.'" />';
 		print '<input type="hidden" class="bkuri" value="'.$uri.'" />';
 		print '<input type="hidden" class="type" value="'.$type.'" />';
+	}
+
+	public static function end_section() {
+
 	}
 
 }

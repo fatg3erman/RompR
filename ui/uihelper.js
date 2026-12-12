@@ -236,16 +236,41 @@ jQuery.fn.insertAlbumAfter = function(albumindex, html, tracklist) {
 	// We don't just insert and then fake a click if it was open because we use
 	// animations and that looks shit.
 	return this.each(function() {
+		debug.mark('INS', 'InsertAlbumAfter', albumindex);
 		// albumindex is the index of the NEW album
 		var me = $(this).parent();
 		var isopen = $('#'+albumindex).is(':visible');
 		$('.openmenu[name="'+albumindex+'"]').removeCollectionItem();
-		var location = me.next().hasClass('dropmenu') ? me.next() : me;
+		var location = me;
+		while (location.next().hasClass('dropmenu')) {
+			location = location.next();
+		}
+		// var location = (me.next().hasClass('dropmenu') || me.next().hasClass('configtitle')) ? me.next() : me;
 		var newthing = $(html).insertAfter(location).scootTheAlbums();
 		if (isopen) {
 			var dropdown = $('#'+albumindex).detach().insertAfter(newthing).html(tracklist).updateTracklist();
 			newthing.find('.openmenu').toggleOpen();
-			debug.trace('UIHELPER', 'Album contents have been replaced');
+			debug.mark('UIHELPER', 'Album contents have been replaced');
+		} else {
+			$('#'+albumindex).removeCollectionDropdown();
+		}
+	});
+}
+
+jQuery.fn.insertAfterArtist = function(albumindex, html, tracklist) {
+	// We don't just insert and then fake a click if it was open because we use
+	// animations and that looks shit.
+	return this.each(function() {
+		debug.mark('INS', 'InsertAfterArtist', albumindex);
+		// albumindex is the index of the NEW album
+		var me = $(this);
+		var isopen = $('#'+albumindex).is(':visible');
+		$('.openmenu[name="'+albumindex+'"]').removeCollectionItem();
+		var newthing = $(html).insertAfter(me).scootTheAlbums();
+		if (isopen) {
+			var dropdown = $('#'+albumindex).detach().insertAfter(newthing).html(tracklist).updateTracklist();
+			newthing.find('.openmenu').toggleOpen();
+			debug.mark('UIHELPER', 'Album contents have been replaced');
 		} else {
 			$('#'+albumindex).removeCollectionDropdown();
 		}
@@ -257,7 +282,13 @@ jQuery.fn.insertAlbumAtStart = function(albumindex, html, tracklist) {
 		var me = $(this);
 		var isopen = $('#'+albumindex).is(':visible');
 		$('.openmenu[name="'+albumindex+'"]').removeCollectionItem();
-		var newthing = $(html).prependTo(me).scootTheAlbums();
+		if (me.children().first().hasClass('configtitle')) {
+			var newthing = $(html).insertAfter(me.children().first()).scootTheAlbums();
+		} else if (me.children().first().next().hasClass('configtitle')) {
+			var newthing = $(html).insertAfter(me.children().first().next()).scootTheAlbums();
+		} else {
+			var newthing = $(html).prependTo(me).scootTheAlbums();
+		}
 		if (isopen) {
 			var dropdown = $('#'+albumindex).detach().insertAfter(newthing).html(tracklist).updateTracklist();
 			newthing.find('.openmenu').toggleOpen();
@@ -270,9 +301,16 @@ jQuery.fn.insertAlbumAtStart = function(albumindex, html, tracklist) {
 
 jQuery.fn.insertArtistAfter = function(html) {
 	return this.each(function() {
+		debug.info('INS', 'Insert Artist After');
 		var me = $(this).parent();
 		var location = me.next().hasClass('dropmenu') ? me.next() : me;
 		$(html).insertAfter(location);
+	});
+}
+
+jQuery.fn.Boobs = function(html) {
+	return this.each(function() {
+		debug.info("BOOBS", $(this));
 	});
 }
 
@@ -358,6 +396,12 @@ jQuery.fn.getScrollPos = function() {
 	}
 }
 
+jQuery.fn.insertArtistAtStart = function(html) {
+	return this.each(function() {
+		$(html).prependTo($(this));
+	});
+}
+
 // Functions that could just be in layoutProcessor, but it makes maintenance easier
 // if we have a proxy like this so we don't have to add new stuff to every single skin.
 
@@ -383,8 +427,14 @@ var uiHelper = function() {
 					$('.openmenu[name="'+v.where+'"]').insertAlbumAfter(v.id, v.html, v.tracklist);
 					break;
 
+				case 'insertAfterArtist':
+					debug.log('UIHELPER', "Insert After Artist",v.where);
+					$('#'+v.where).insertAfterArtist(v.id, v.html, v.tracklist);
+					break;
+
+
 				case 'insertAtStart':
-					debug.log('UIHELPER', "Insert Album At Start",v.where,v.html);
+					debug.log('UIHELPER', "Insert At Start",v.where);
 					$('#'+v.where).insertAlbumAtStart(v.id, v.html, v.tracklist);
 					break;
 			}
@@ -394,13 +444,13 @@ var uiHelper = function() {
 			debug.info('UIHELPER', 'Inserting Artist', v.id);
 			switch (v.type) {
 				case 'insertAfter':
-					debug.log('UIHELPER', 'Insert After', v.where);
+					debug.log('UIHELPER', 'Insert Artist After', v.where);
 					$('.openmenu[name="'+v.where+'"]').insertArtistAfter(v.html);
 					break;
 
 				case 'insertAtStart':
-					debug.log('UIHELPER', 'Insert At Start', v.where);
-					$(v.html).prependTo($('#'+v.where));
+					debug.log('UIHELPER', 'Insert Artist At Start', v.where);
+					$('#'+v.where).insertArtistAtStart(v.html);
 					break;
 
 			}
@@ -409,7 +459,7 @@ var uiHelper = function() {
 		removeFromCollection: function(key) {
 			debug.info('UIHELPER', 'Removing',key);
 			$('#'+key).removeCollectionDropdown();
-			$('.openmenu[name="'+key+'"]').removeCollectionItem();
+			$('.openmenu[name="'+key+'"]').not('.backmenu').removeCollectionItem();
 		},
 
 		prepareCollectionUpdate: function() {

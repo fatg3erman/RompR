@@ -517,7 +517,7 @@ language::add_translations([
 	"config_players" =>						"Players",
 	"button_edit_players" =>				"Edit Players",
 
-	"label_play_all" =>						"Play All by this Artist",
+	"label_play_all" =>						"Play All",
 	"label_last_played" =>					"Last Played:",
 	"label_station_website" =>				"Station Website",
 

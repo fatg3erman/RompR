@@ -36,6 +36,8 @@ function do_radio_list() {
 
 	logger::info("USERSTREAMS", "Doing User Radio List");
 
+	uibits::pre_radio();
+
 	foreach($playlists as $playlist) {
 
 		logger::log('USERSTREAMS', 'Station',$playlist['StationName']);
@@ -55,6 +57,8 @@ function do_radio_list() {
 		));
 
 	}
+	uibits::end_section();
+	uibits::post_radio();
 
 }
 

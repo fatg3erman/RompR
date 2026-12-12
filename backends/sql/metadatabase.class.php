@@ -1029,10 +1029,10 @@ class metaDatabase extends playlistCollection {
 	}
 
 	private function delete_album($albumindex) {
-		$this->sql_prepare_query(true, null, null, null,
-			"DELETE FROM Tracktable WHERE Albumindex = ?",
-			$albumindex
-		);
+		$ttids = $this->sql_get_column("SELECT TTindex FROM Tracktable WHERE Albumindex = $albumindex", 0);
+		foreach ($ttids as $ttid) {
+			$this->remove_ttid($ttid);
+		}
 		return true;
 	}
 
@@ -1225,6 +1225,7 @@ class metaDatabase extends playlistCollection {
 			}
 		}
 		// Finally, if none of the above, delete it
+		logger::log('BACKEND', 'Deleting TTindex', $ttid);
 		if ($this->sql_prepare_query(true, null, null, null, "DELETE FROM Tracktable WHERE TTindex = ?", $ttid)) {
 			$this->tidy_ratings_and_tags($ttid);
 			return true;
@@ -1252,35 +1253,27 @@ class metaDatabase extends playlistCollection {
 		logger::info("USERRATINGS", "Preparing Return Info");
 		$t = microtime(true);
 
-		$sorter = choose_sorter_by_key('aartistroot');
-		$lister = new $sorter('aartistroot');
+		$what = prefs::get_sort_mode('a');
+		$sorter = 'sortby_'.$what;
+		$lister = new $sorter('a'.$what.'root');
 		$lister->get_modified_root_items();
 		$lister->get_modified_albums();
+		$lister->get_added_tracks();
 
-		$sorter = choose_sorter_by_key('zartistroot');
-		$lister = new $sorter('zartistroot');
+		$lister = new $sorter('z'.$what.'root');
 		$lister->get_modified_root_items();
 		$lister->get_modified_albums();
+		if (count($this->returninfo['addedtracks']) == 0) {
+			$lister->get_added_tracks();
+		}
 
 		$sorter = choose_sorter_by_key('bartistroot');
 		if ($sorter) {
-			$lister = new $sorter('bartistroot');
+			$what = prefs::get_sort_mode('b');
+			$sorter = 'sortby_'.$what;
+			$lister = new $sorter('b'.$what.'root');
 			$lister->get_modified_root_items();
 			$lister->get_modified_albums();
-		}
-
-		$result = $this->generic_sql_query(
-			'SELECT Albumindex, AlbumArtistindex, Uri, TTindex, isAudiobook
-			FROM Tracktable JOIN Albumtable USING (Albumindex)
-			WHERE justAdded = 1 AND Hidden = 0'
-		);
-		foreach ($result as $mod) {
-			logger::log("USERRATING", "  New Track in album ".$mod['Albumindex'].' has TTindex '.$mod['TTindex']);
-			$this->returninfo['addedtracks'][] = array(	'artistindex' => $mod['AlbumArtistindex'],
-													'albumindex' => $mod['Albumindex'],
-													'trackuri' => rawurlencode($mod['Uri']),
-													'isaudiobook' => $mod['isAudiobook']
-												);
 		}
 		$at = microtime(true) - $t;
 		logger::info("TIMINGS", " -- Finding modified items took ".$at." seconds");

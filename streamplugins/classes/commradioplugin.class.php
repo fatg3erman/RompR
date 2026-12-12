@@ -2,6 +2,8 @@
 
 class commradioplugin {
 
+	private $audio_started = false;
+
 	public function __construct() {
 		$this->pagination = 50;
 		$this->searchterms = array('name', 'country', 'state', 'language', 'tag');
@@ -244,11 +246,14 @@ class commradioplugin {
 			'url' => $url,
 			'cache' => 'commradio'
 		]);
-		if ($cache->get_cache_data(faqlse)) {
+		if ($cache->get_cache_data(false)) {
 			$stations = json_decode($cache->get_data(), true);
+			uibits::pre_radio();
 			foreach ($stations as $index => $station) {
 				$this->doStation($this->comm_radio_sanitise_station($station), md5($index.$url.$station['stationuuid']));
 			}
+			uibits::end_section();
+			uibits::post_radio();
 		}
 	}
 
@@ -285,6 +290,11 @@ class commradioplugin {
 				}
 				$this->doStation($this->comm_radio_sanitise_station($stations[$index]), md5($index.$url.$stations[$index]['stationuuid']));
 			}
+			if ($this->audio_started) {
+				$this->audio_started = false;
+				uibits::end_section();
+				uibits::post_radio();
+			}
 			$this->comm_radio_do_page_buttons($this->page, count($stations), $this->pagination);
 		}
 	}
@@ -304,6 +314,11 @@ class commradioplugin {
 		$albumname = htmlspecialchars($station['name']).' '.'<i class="'.audioClass($station['codec']).' inline-icon fixed"></i>';
 		if (is_numeric($station['bitrate']))
 			$albumname .= ' ('.$station['bitrate'].' kbps)';
+
+		if (!$this->audio_started) {
+			$this->audio_started = true;
+			uibits::pre_radio();
+		}
 
 		print uibits::albumHeader(array(
 			'openable' => false,
@@ -327,6 +342,10 @@ class commradioplugin {
 					'URL' => $root.rawurlencode($val),
 					'text' => ucfirst($thing['name']).' ('.$thing['stationcount'].' stations)'
 				);
+				if ($this->audio_started) {
+					$this->audio_started = false;
+					uibits::post_radio();
+				}
 				uibits::printRadioDirectory($opts, true, 'commradio');
 			}
 		} else {

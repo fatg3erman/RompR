@@ -262,7 +262,7 @@ class musicbrainz extends cache_handler {
 
 		logger::log('MUSICBRAINZ', 'Scanning For Links For', $type);
 
-		if ($data === null) {
+		if ($data == null) {
 			logger::warn("MUSICBRAINZ", 'Link scan data is null');
 		}
 

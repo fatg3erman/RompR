@@ -41,10 +41,13 @@ class sortby_album extends sortby_base {
 	public function output_root_list() {
 		logger::debug('SORTBY_ALBUM', 'Generating Album Root List');
 		$count = 0;
+		uibits::pre_radio();
 		foreach ($this->root_sort_query() as $album) {
 			print uibits::albumHeader($album);
 			$count++;
 		}
+		uibits::end_section();
+		uibits::post_radio();
 		return $count;
 	}
 
@@ -67,6 +70,7 @@ class sortby_album extends sortby_base {
 				return $singleheader;
 			}
 		}
+		uibits::end_section();
 	}
 
 	public function get_modified_root_items() {
@@ -87,6 +91,21 @@ class sortby_album extends sortby_base {
 
 	public function get_modified_albums() {
 
+	}
+
+	public function get_added_tracks() {
+		$albumprefix = $this->why."album";
+		prefs::$database->returninfo['addedtracks'] =
+			prefs::$database->generic_sql_query(
+				"SELECT
+					CONCAT('$albumprefix', Albumindex) AS albumindex,
+					Uri AS trackuri,
+					isAudioBook AS isaudiobook
+				FROM
+					Tracktable JOIN Albumtable USING (Albumindex)
+				WHERE
+					justAdded = 1 AND Hidden = 0"
+			);
 	}
 
 }

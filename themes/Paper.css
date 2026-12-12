@@ -24,7 +24,7 @@
     --border-colour: #dddddd;
     --border-colour-dark: #555555;
     --link-colour: #12569a;
-    --highlight-colour: #cc5500;
+    --highlight-colour: #0000ff;
 
     --headerbar-bg-colour-mob: unset;
     --headerbar-bg-image-mob: var(--highlight-bg-image);

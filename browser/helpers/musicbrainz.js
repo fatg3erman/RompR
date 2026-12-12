@@ -3,7 +3,7 @@ const musicbrainz = new class musicbrainzgetter extends basehelper {
 	medebug = "MUSICBRAINZ";
 	module = "musicbrainz";
 	THROTTLE_TIME = 2000;
-	ERROR_TOKEN = 'musicbrianz_error';
+	ERROR_TOKEN = 'musicbrainz_error';
 
 	verify_data(data, success, fail) {
 		var params = {

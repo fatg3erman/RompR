@@ -128,7 +128,7 @@ class data_base {
 		return $retval;
 	}
 
-	protected function sql_get_column($qstring, $column) {
+	public function sql_get_column($qstring, $column) {
 		logger::core("SQL_GET_COLUMN", "Get column",$column,"from",$qstring);
 		try {
 			$result = $this->mysqlc->query($qstring);

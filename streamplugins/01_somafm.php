@@ -68,6 +68,7 @@ class somafmplugin {
 
 	private function doAllStations($content) {
 		logger::trace("SOMAFM", "Loaded Soma FM channels list");
+		uibits::pre_radio();
 		try {
 			$x = simplexml_load_string($content);
 			$this->build_format_list($x);
@@ -79,6 +80,8 @@ class somafmplugin {
 		} catch (Exception $e) {
 			print 'There was an error getting the channels from Soma FM';
 		}
+		uibits::end_section();
+		uibits::post_radio();
 	}
 
 	private function listenlink_type($t, $p) {

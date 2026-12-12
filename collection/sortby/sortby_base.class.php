@@ -265,6 +265,9 @@ class sortby_base {
 	protected function album_artist_sort($doit) {
 		$qstring = '';
 		if ($doit) {
+			foreach (prefs::get_pref('artistsatstart') as $a) {
+				$qstring .= "CASE WHEN Artistname = '".$a."' THEN 1 ELSE 2 END, ";
+			}
 			if (count(prefs::get_pref('nosortprefixes')) > 0) {
 				$qstring .= "(CASE ";
 				foreach(prefs::get_pref('nosortprefixes') AS $p) {
@@ -444,10 +447,14 @@ class sortby_base {
 		);
 	}
 
-	protected function artistBanner($a, $i) {
+	protected function artistBanner($a, $i, $e = null) {
+		$id = $this->why.'artist'.$i;
+		if ($e !== null) {
+			$id .= '_'.$e;
+		}
 		$html = uibits::ui_config_header([
 			'label_text' => $a,
-			'id' => $this->why.'artist'.$i
+			'id' => $id
 		]);
 		return $html;
  	}

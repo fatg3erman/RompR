@@ -677,7 +677,7 @@ var info_discogs = function() {
 				} else if (element.hasClass('clickgetdiscstuff')) {
 					get_disc_info(source, element, event);disc
 				} else if (element.hasClass('clickexpandbox')) {
-					let artistid = 'artist_'+element.attr('name');
+					let artistid = element.attr('name');
 					info_panel_expand_box(
 						source, element, event,
 						artistmeta.discogs[artistid].name, me, artistmeta.discogs[artistid].uri

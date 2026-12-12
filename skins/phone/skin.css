@@ -81,6 +81,33 @@ button.spinable.icon-spin6 {
     background-clip:border-box;
 }
 
+#fruitbat,
+.another_holder_div
+{
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+}
+
+.collectionitem:not(.masonry_opened) {
+	flex-grow: 1;
+	flex-shrink: 1;
+	flex-basis: 20%;
+	min-width: 200px;
+	max-width: 320px;
+}
+
+.collectionitem:not(.collection_spacer) {
+	box-sizing:border-box;
+	border: 4px solid transparent;
+	/*transition: width 0.5s ease;*/
+}
+
+#podcast_search {
+	display: flex;
+	flex-wrap: wrap;
+}
+
 /*
 =====================================================================
 =
@@ -657,24 +684,34 @@ div.normalmenu {
 }
 
 .album-extra-controls {
-	height: var(--cover-size);
 	display: flex;
-	flex-direction: column;
+	flex-direction: row;
 	flex-grow: 0;
 	flex-shrink: 0;
 	text-align: center;
-	margin-left: 1em;
+	margin-left: 0px;
+	margin-right: 8px;
+	margin-top: 4px;
+	margin-bottom: 2px;
 	justify-content: center;
 }
 
 .album-extra-controls>i {
 	flex-grow: 1;
 	flex-shrink: 1;
+	width: var(--small-icon-size);
+	height: var(--small-icon-size);
 }
 
 .album-extra-controls>span {
 	margin-top: 2px;
 	margin-bottom: 2px;
+	padding-left: 0.75em;
+	padding-right: 0.75em;
+}
+
+.newpod {
+	margin-left: unset;
 }
 
 i.phone-dropdown-button {

@@ -3,7 +3,7 @@
 ## Version 2.31
 
 * Have removed the Spotify Info panel again, because I've cancelled my Spotify subscription and it won't work without it.
-* Spotify panel has been replaced by a Bandcamp panel that provides most of the functionality if you're using Mopidy-Bandcamp, as well as providing links to albums on Bandcamp so you can buy them.
+* Spotify panel has been replaced by a Bandcamp panel that provides most of the same functionality if you're using Mopidy-Bandcamp, as well as providing links to albums on Bandcamp so you can buy them.
 * Allow Mopidy-Bandcamp to be used as a source for personalised radio
 * Allow Bandcamp "Your Collection" to be used to build the Music Collection. Note, this is quite slow.
 * Mopidy-Bandcamp support works best with my fork of Mopidy-Bandcamp. This adds the ability to lookup Albums returned by search, and also fixes a bug where "Your Collection" tracks could not be streamed
@@ -15,8 +15,11 @@
 * Some small improvements to a couple of themes
 * Adding tags to downloaded podcast files would sometimes fail if those files already had ID3V1 tags. This is now fixed.
 * I wrote a script to exchange the 'date' tag with the 'original release date' tag in my music files so that they sort properly by original date because Musicbrainzz Picard does odd things with dates and Mopidy doesn't expose the 'original date' tag. I've included it as utils/swapdates.php. Use at your own risk and read the comments.
-* iPadOS / iOS 27 introduced a colour gradient at the top of the screen that obscures part of the UI. Because Apple, of courze they did...... I found a way to make it go away. I hope. You will need to remove the icon from your home screen and re-add it.
+* iPadOS / iOS 27 introduced a colour gradient at the top of the screen that obscures part of the UI. Because Apple, of course they did...... I found a way to make it go away. I hope. You will need to remove the icon from your home screen and re-add it.
 * There is also now an option to add some padding to the top of the screen as well as the bottom, and it's available in all skins. The UI will now also honour the "safe area" as defined by the OS, meaning that on modern i-devices without home buttons there will always be a small amount of padding at the bottom.
+* Fixed a shedload of problems with updating the collection display when new tracks are added / removed and when tags and ratings are added to tracks, especially in the 'by artist' sort modes. I can't believe nobody else noticed, which makes me think nobody's using those modes.
+* Updated the way the Phone skin displays albums to give it a more modern look
+
 
 ## Version 2.29
 

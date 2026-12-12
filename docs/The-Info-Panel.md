@@ -1,28 +1,7 @@
 # The Info Panel
 
-The Info Panel will display information about the currently playing Artist, Album, and Track drawn from a choice of online sources - currently Last.FM, Wikipedia, MusicBrainz, Discogs, and Spotify. You can also get Lyrics (works best with local files tagged with Lyrics), Soundcloud information (if you're playing a track from Mopidy-Soundcloud) and Youtube videos.
-
-## Spotify
-
-The Spotify Info panel is another source of Music Discovery.
-
-![](images/infopanel1.png)
-
-You'll get a display of a biography of the artist, options to start up dynamic playlists based on this artist,
-and a list of albums by the artist. Each album can be opened to display a track listing.
-
-Mopidy-Spotify users can add tracks and albums to the Play Queue directly from this panel. If you don't have Spotify but you do have Youtube Music support
-(either via mopidy-youtube or mopidy-ytmusic) then you can double-click the track names and RompR will search for them and play them if it finds them.
-
-The Musical Notes icon will add the album directly into your Music Collection. This is not available if you don't have Spotify support.
-
-The 'Similar Artists' option allows you to delve deeper into Spotify. You'll get a list of artists that are 'similar' to the current one. Each one can be opened up to get a biography and a list of that artist's albums. Again, tracks can be added to the Playlist directly from here.
-
-![](images/infopanel2.png)
-
-The Track information section will give you suggested new tracks to listen to. if you have Mopidy-Spotify you can add them to the Play Queue directly from here
-
-![](images/spotifyinfo2.png)
+The Info Panel will display information about the currently playing Artist, Album, and Track drawn from a choice of online sources.
+You can also get Lyrics (works best with local files tagged with Lyrics), Soundcloud information (if you're playing a track from Mopidy-Soundcloud) and Youtube videos.
 
 ## Last.FM
 
@@ -52,31 +31,39 @@ to the play queue from here.
 
 ![](images/trackinfo.png)
 
+## Wikipedia
+
+This panel displays information from Wikipedia. Links can be followed and will be added to the history.
+
+## Musicbrainz and Discogs
+
+These attempt to provide a way to navigate the vast amount of information these two sources provide
+
+## Soundcloud
+
+Will only be visible if your Mopidy player supports Soundcloud playback
+
+## Bandcamp
+
+Displays information about the current artist from Bandcamp, if that Artist has a Bandcamp page. Albums can be browsed and there are links to Bandcamp pages where you can buy the albums. If your Mopidy installation supports
+Bandcamp playback you can play tracks directly from this page. You can also add the albums to your collection or whishlist. Streaming these tracks uses Bandcamp's free 128kBit streams.
+
 ## Lyrics
 
-Lyrics for songs will be displayed if they can be found. Either they can be extracted if they are embedded in your local files and you have set the Path To Local Music correctly as explained for [Album Art](/RompR/Album-Art-Manager#using-local-images), or if you use [Mopidy-Beets](/RompR/Rompr-And-Mopidy) along with the Lyrics plugin for Beets, they can be retrieved from your Beets server.
+Lyrics for songs will be displayed if they can be found. Either they can be extracted if they are embedded in your local files and you have set the Path To Local Music correctly as explained for [Album Art](/RompR/Album-Art-Manager#using-local-images),
+or if you use [Mopidy-Beets](/RompR/Rompr-And-Mopidy) along with the Lyrics plugin for Beets, they can be retrieved from your Beets server.
 
-In some cases, RompЯ may be able to find Lyrics on the internet.
+RompR can now also use LRCLib (an online lyrics source) to get lyrics for almost any song. Local lyrics will always be preferred unless you have set the 'Prefer Synced Lyrics' option in the Preferences - in this case RompR will always try
+to find synced lyrics if your files don't contain them. Synced lyrics display a highligt on the line that is currently being sung. Note - I've found the quality of the timing of LRCLib lyrics to be variable. If the highlights aren't correct that's almost certainly the cause.
 
 ![](images/lyrics.png)
 
-## Other Info Sources
+## AllMusic
 
-The other panels should be self-explanatory. There are also Back, Forward, and a History menu on the Info panel so you can keep playing new tracks while reading about old ones.
+Displays an artist biography and an album review from AllMusic, if one can be found
 
-![](images/infopanel5.png)
+## Videos
 
-The buttons above the info panel are (left to right)
+Displays YouTube videos related to the current track, if any can be found
 
-* Dropdown menu for choosing various plugins which display in the info panel
-* History
-* Back
-* Forward
-* Collection Information
-* Last.FM
-* Wikipedia
-* Musicbrainz
-* Discogs
-* Lyrics
-* Soundcloud (for when Soundcloud tracks are playing)
-* Videos
+

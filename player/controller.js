@@ -89,7 +89,6 @@ function playerController() {
 	var thenowplayinghack = false;
 	var stateChangeCallbacks = new Array();
 
-	this.trackstarttime = 0;
 	this.previoussongid = -1;
 
 	this.initialise = async function() {
@@ -156,7 +155,6 @@ function playerController() {
 					self.previoussongid = player.status.songid;
 				}
 			}
-			self.trackstarttime = (Date.now()/1000) - player.status.elapsed;
 			if (player.status.playlist !== plversion) {
 				plversion = player.status.playlist;
 				// Repopulate will revalidate the playlist when it completes.
@@ -412,11 +410,13 @@ function playerController() {
 	this.seek = function(seekto) {
 		debug.log("PLAYER","Seeking To",seekto);
 		self.do_command_list([["seek", player.status.song, parseInt(seekto.toString())]]);
+		infobar.starttime = Math.floor(Date.now()/1000) + seekto;
 	}
 
 	this.seekcur = function(seekto) {
 		debug.log("PLAYER","Seeking Current To",seekto);
 		self.do_command_list([["seekcur", seekto.toString()]]);
+		infobar.starttime = Math.floor(Date.now()/1000) + seekto;
 	}
 
 	this.playId = function(id) {

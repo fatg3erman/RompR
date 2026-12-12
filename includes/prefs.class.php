@@ -774,6 +774,14 @@ class prefs {
 
 	}
 
+	public static function get_sort_mode($why) {
+		if ($why == 'b') {
+			return self::get_pref('actuallysortresultsby');
+		} else {
+			return self::get_pref('sortcollectionby');
+		}
+
+	}
 }
 
 ?>
