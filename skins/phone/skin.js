@@ -1,5 +1,8 @@
 jQuery.fn.menuReveal = async function() {
 	var self = $(this);
+
+	debug.mark("MENUREVEAL", self);
+
 	if (self.hasClass('toggledown') || self.hasClass('search_result_box')) {
 		await self.slideToggle('fast').promise();
 	} else {
@@ -12,7 +15,7 @@ jQuery.fn.menuReveal = async function() {
 			self.siblings().addClass('menu-covered');
 		}
 		if (self.parent().prev().hasClass('configtitle')) {
-			self.parent().prev().addClass('manu-covered');
+			self.parent().prev().addClass('menu-covered');
 		}
 		if (self.parent().hasClass('another_holder_div')) {
 			self.parent().siblings('.configtitle').addClass('menu-covered');
@@ -59,7 +62,7 @@ jQuery.fn.menuHide = async function() {
 			self.siblings().removeClass('menu-covered');
 		}
 		if (self.parent().prev().hasClass('configtitle')) {
-			self.parent().prev().removeClass('manu-covered');
+			self.parent().prev().removeClass('menu-covered');
 		}
 		if (self.parent().hasClass('another_holder_div')) {
 			self.parent().siblings('.configtitle').removeClass('menu-covered');
