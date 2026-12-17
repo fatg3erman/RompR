@@ -230,4 +230,12 @@ function carry_on_starting() {
 	});
 	searchManager.setup_categories();
 	sleepHelper.addWakeHelper(check_version_refresh);
+	debug.mark("WINDOW", 'Adding OC Event Handler');
+	screen.orientation.addEventListener("change", function(event) {
+		debug.mark('WINDOW', 'Orienation Change');
+		document.getElementById('apple-twats').style.top = '5px'
+		requestAnimationFrame(() => requestAnimationFrame(() => {
+			document.getElementById('apple-twats').style.top = '4px'
+		}));
+	});
 }

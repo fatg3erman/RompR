@@ -466,7 +466,7 @@ var info_lastfm = function() {
 					populate: function() {
 						albummeta.lastfm.layout = new info_sidebar_layout({title: albummeta.name, type: 'album', source: me});
 						if (parent.playlistinfo.type == 'stream') {
-							lastfm.artist._getInfo({  artist: albummeta.name },
+							lastfm.artist_getInfo({  artist: albummeta.name },
 												this.lfmArtistResponseHandler,
 												this.lfmArtistResponseHandler );
 

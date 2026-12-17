@@ -61,6 +61,8 @@ body.touchhelp {
 
 body {
 	background-color: inherit;
+	padding-left: env(safe-area-inset-left);
+	padding-right: env(safe-area-inset-right);
 }
 
 /*This gets rid of the gradient at the top of the screen on iPadOS. This element start at 5px then
