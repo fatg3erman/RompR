@@ -178,7 +178,7 @@ create_body_tag('phone');
 
 <div id="pluginplaylistholder" class="scroller mainpane invisible pright">
 	<?php
-	uibits::pluginplaylists_base([]);
+	uibits::pluginplaylists_base(['class' => 'helpfulholder noselection containerbox wrap']);
 	?>
 </div>
 

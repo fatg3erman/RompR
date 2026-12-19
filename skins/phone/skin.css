@@ -334,11 +334,6 @@ body.headertop #notifications {
 	padding-top:1px;
 }
 
-[id^="pluginplaylists"] .drop-box {
-	margin-left: 40px;
-	/* 40px is the width of svg-square, 6em seems to make up for the button */
-	width: calc(100% - 6em);
-}
 
 [id^="pluginplaylists"] button {
 	height: 3em;
@@ -1593,8 +1588,28 @@ span.timer-time {
 =====================================================================
 */
 
+div.playable.smartradio.collectionitem {
+	background-color: var(--album2-colour);
+	background-clip: padding-box;
+	padding: 4px;
+	flex-direction: column;
+}
+
+.smartradio .jalopy {
+	width: 60% !important;
+	margin-bottom: 1.5em;
+}
+
+.diddlypiddly {
+	flex-direction: column;
+}
+
 .invisible {
 	display:none;
+}
+
+div.smartradio.collectionitem {
+	text-align: center;
 }
 
 ul.info-links-column>li:not(.info-list-title) {

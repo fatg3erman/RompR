@@ -209,6 +209,16 @@ input[type=text],input[type="number"] {
 =====================================================================
 */
 
+[id^="pluginplaylists"] .svg-square {
+	margin-right: 8px;
+}
+
+[id^="pluginplaylists"] .drop-box {
+	margin-left: 40px;
+	/* 40px is the width of svg-square, 32px is the size of the dropdown menu icon */
+	width: calc(100% - 6em);
+}
+
 button.iconbutton {
 	height: 2em;
 	width: 2em;
@@ -555,6 +565,15 @@ div.rightmenu
 =
 =====================================================================
 */
+
+[id^="pluginplaylists"] button {
+	margin-right: 0px;
+}
+
+.smartradio .jalopy {
+	width: 60% !important;
+	margin-bottom: 1.5em;
+}
 
 .invisible {
 	display:none;

@@ -276,6 +276,14 @@ var layoutProcessor = function() {
 
 		find_album_image: function(menuitem) {
 
+		},
+
+		smartRadioClass: function() {
+			return 'menuitem fullwidth';
+		},
+
+		smartRadioIcom: function() {
+			return '<div class="svg-square fixed icon-wifi"></div>';
 		}
 	}
 }();

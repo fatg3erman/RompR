@@ -991,12 +991,29 @@ var layoutProcessor = function() {
 		},
 
 		setupPersonalRadio: function() {
-			// Don't append dummy spacers to the spotify panel, because we append
-			// saved crazy playlists here and it fucks up unless we do nasty skin-dependent
-			// shit in the crazy plugin, which is not nice.
+			$('#pluginplaylistslist').find('.playable.smartradio.collectionitem').each(function() {
+				let d = $(this).children('div.svg-square');
+				let i = $('<img>', {class: d.attr('class')}).removeClass('svg-square').addClass('jalopy').attr('src', 'newimages/transparent_big.png').insertBefore(d);
+				d.detach();
+			});
+			$('#pluginplaylistslist').find('.menuitem.fullwidth').each(function() {
+				$(this).removeClass('fullwidth').addClass("containerbox smartradio collectionitem diddlypiddly");
+				// let d = $(this).children('div.svg-square');
+				// let i = $('<img>', {class: d.attr('class')}).removeClass('svg-square').addClass('jalopy').attr('src', 'newimages/transparent_big.png').insertBefore(d);
+				// d.detach();
+			});
 			$('#pluginplaylistslist .helpfulholder').appendDummySpacers();
 			$('#pluginplaylistslist .fullwidth').not('.tagmenu').insertDummySpacers();
+		},
+
+		smartRadioClass: function() {
+			return 'menuitem containerbox smartradio collectionitem';
+		},
+
+		smartRadioIcom: function() {
+			return '<img class="fixed icon-wifi jalopy" src="newimages/transparent_big.png" />';
 		}
+
 
 	}
 }();

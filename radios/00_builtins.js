@@ -51,7 +51,7 @@ var starRadios = function() {
 			// Tag
 			//
 			var a = $('<div>', {class: "menuitem fullwidth"}).appendTo('#pluginplaylists');
-			var c = $('<div>', {class: "containerbox expand spacer vertical-centre radio-dropdown"}).
+			var c = $('<div>', {class: "containerbox expand spacer vertical-centre radio-dropdown diddlypiddly"}).
 				appendTo(a).makeTagMenu({
 				textboxname: 'cynthia',
 				placeholder: 'Tag',
@@ -65,7 +65,7 @@ var starRadios = function() {
 			// Genre
 			//
 			var a = $('<div>', {class: "menuitem fullwidth"}).appendTo('#pluginplaylists');
-			var c = $('<div>', {class: "containerbox expand spacer vertical-centre radio-dropdown"}).
+			var c = $('<div>', {class: "containerbox expand spacer vertical-centre radio-dropdown diddlypiddly"}).
 				appendTo(a).makeTagMenu({
 				textboxname: 'farrago',
 				placeholder: 'Genre',
@@ -79,7 +79,7 @@ var starRadios = function() {
 			// Artist
 			//
 			var a = $('<div>', {class: "menuitem fullwidth"}).appendTo('#pluginplaylists');
-			var c = $('<div>', {class: "containerbox expand spacer vertical-centre radio-dropdown"}).
+			var c = $('<div>', {class: "containerbox expand spacer vertical-centre radio-dropdown diddlypiddly"}).
 				appendTo(a).makeTagMenu({
 				textboxname: 'bobblehat',
 				placeholder: 'Tracks By Artist',

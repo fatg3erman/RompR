@@ -781,6 +781,7 @@ div.playable.smartradio.collectionitem {
 	background-color: var(--album2-colour);
 	background-clip: padding-box;
 	padding: 4px;
+	flex-direction: column;
 }
 
 div.collectionpanel>div.configtitle>div.textcentre {
@@ -790,6 +791,10 @@ div.collectionpanel>div.configtitle>div.textcentre {
 div.collectionpanel>div.configtitle[id^="bartist"] {
 	margin-top: 6px !important;
 	margin-bottom: 2px !important;
+}
+
+.diddlypiddly {
+	flex-direction: column;
 }
 
 div.configtitle.search-section>div.textcentre {
@@ -923,6 +928,11 @@ div.helpfulalbum>div.tagh.albumthing {
 #pluginplaylistslist .collectionitem .menuitem {
 	padding-left:0px;
 	height:100%;
+}
+
+.smartradio .jalopy {
+	width: 60% !important;
+	margin-bottom: 1.5em;
 }
 
 /*

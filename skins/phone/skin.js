@@ -157,6 +157,32 @@ jQuery.fn.restoreScrollPos = function() {
 	$('#popupmenu').remove();
 }
 
+jQuery.fn.appendDummySpacers = function() {
+	return this.each(function() {
+		var lastitem = $(this).children('.collectionitem').last()
+		if (!lastitem.hasClass('collection_spacer')) {
+			for (var i = 0; i < 4; i++) {
+				$('<div>',  {class: "collectionitem collection_spacer"}).insertAfter(lastitem);
+			}
+		}
+		// Think this is for Albums By Artist mode, also for radio station browsers
+		// $(this).find('.configtitle').insertDummySpacers();
+	});
+}
+
+// Insert empty collectionitem divs before the one we're opening to prevent the
+// previous ones from expanding.
+
+jQuery.fn.insertDummySpacers = function() {
+	return this.each(function() {
+		if (!$(this).prev().hasClass('collection_spacer')) {
+			for (var i = 0; i < 4; i++) {
+				$('<div>',  {class: "collectionitem collection_spacer"}).insertBefore($(this));
+			}
+		}
+	});
+}
+
 jQuery.fn.makeTagMenu = function(options) {
 	var settings = $.extend({
 		textboxname: "",
@@ -177,8 +203,13 @@ jQuery.fn.makeTagMenu = function(options) {
 		if (settings.labelhtml != '') {
 			$(this).append(settings.labelhtml);
 		}
-		var holder = $('<div>', { class: "expand dropdown-menu-holder"}).appendTo($(this));
-		var dropbutton = $('<i>', { class: 'fixed phone-dropdown-button'}).appendTo($(this));
+		if ($(this).hasClass('diddlypiddly')) {
+			var holder = $('<div>', { class: "expand"}).appendTo($(this));
+			tbc += ' combobox-entry'
+		} else {
+			var holder = $('<div>', { class: "expand dropdown-menu-holder"}).appendTo($(this));
+			var dropbutton = $('<i>', { class: 'fixed phone-dropdown-button'}).appendTo($(this));
+		}
 		var textbox = $('<input>', { type: "text", autocomplete: 'off', class: tbc, name: settings.textboxname, placeholder: unescapeHtml(settings.placeholder) }).appendTo(holder);
 		var dropbox = $('<div>', {class: "drop-box tagmenu dropshadow fullwidth"}).insertAfter($(this));
 		var menucontents = $('<div>', {class: "tagmenu-contents"}).appendTo(dropbox);
@@ -193,30 +224,67 @@ jQuery.fn.makeTagMenu = function(options) {
 			}
 		}
 
-		dropbutton.on(prefs.click_event, function(ev) {
-			ev.preventDefault();
-			ev.stopPropagation();
-			if (dropbox.is(':visible')) {
-				dropbox.slideToggle('fast');
-			} else {
-				var data = settings.populatefunction(function(data) {
-					menucontents.empty();
-					for (var i in data) {
-						var d = $('<div>', {class: "backhi"}).appendTo(menucontents);
-						d.html(data[i]);
-						d.on(prefs.click_event, function() {
-							var cv = textbox.val();
-							if (cv != "") {
-								cv += ",";
+		if ($(this).hasClass('diddlypiddly')) {
+			textbox.on(prefs.click_event, function(ev) {
+				ev.preventDefault();
+				ev.stopPropagation();
+				var position = getPosition(ev);
+				// This function relies on the fact that the size of the background image
+				// that provides the icon we want to click on is 50% of the height of the element,
+				// as defined in the icon theme css
+				var elemright = textbox.width() + textbox.offset().left;
+				var elh = textbox.height()/2+2;
+				if (position.x > elemright - elh) {
+					if (dropbox.is(':visible')) {
+						dropbox.slideToggle('fast');
+					} else {
+						var data = settings.populatefunction(function(data) {
+							menucontents.empty();
+							for (var i in data) {
+								var d = $('<div>', {class: "backhi"}).appendTo(menucontents);
+								d.html(data[i]);
+								d.on(prefs.click_event, function() {
+									var cv = textbox.val();
+									if (cv != "") {
+										cv += ",";
+									}
+									cv += $(this).html();
+									textbox.val(cv);
+								});
 							}
-							cv += $(this).html();
-							textbox.val(cv);
+							dropbox.slideToggle('fast', function() {
+								dropbox.mCustomScrollbar("update");
+							});
 						});
 					}
+				}
+			});
+		} else {
+			dropbutton.on(prefs.click_event, function(ev) {
+				ev.preventDefault();
+				ev.stopPropagation();
+				if (dropbox.is(':visible')) {
 					dropbox.slideToggle('fast');
-				});
-			}
-		});
+				} else {
+					var data = settings.populatefunction(function(data) {
+						menucontents.empty();
+						for (var i in data) {
+							var d = $('<div>', {class: "backhi"}).appendTo(menucontents);
+							d.html(data[i]);
+							d.on(prefs.click_event, function() {
+								var cv = textbox.val();
+								if (cv != "") {
+									cv += ",";
+								}
+								cv += $(this).html();
+								textbox.val(cv);
+							});
+						}
+						dropbox.slideToggle('fast');
+					});
+				}
+			});
+		}
 	});
 }
 
@@ -526,6 +594,31 @@ var layoutProcessor = function() {
 
 		makeDropHolder: function(name, d, dontsteal, withscroll, wide) {
 			return $('<div>', {class: 'top_drop_menu widemenu rightmenu dropshadow autohide notonclick', 'id': name}).appendTo($('#sourcescontrols'));
+		},
+
+		setupPersonalRadio: function() {
+			$('#pluginplaylistholder').find('.playable.smartradio.collectionitem').each(function() {
+				let d = $(this).children('div.svg-square');
+				let i = $('<img>', {class: d.attr('class')}).removeClass('svg-square').addClass('jalopy').attr('src', 'newimages/transparent_big.png').insertBefore(d);
+				d.detach();
+			});
+			$('#pluginplaylistholder').find('.menuitem.fullwidth').each(function() {
+				$(this).removeClass('fullwidth').addClass("containerbox smartradio collectionitem diddlypiddly");
+				let d = $(this).find('.svg-square');
+				let i = $('<img>', {class: d.attr('class')}).removeClass('svg-square').addClass('jalopy').attr('src', 'newimages/transparent_big.png').insertBefore(d);
+				d.detach();
+			});
+
+			$('#pluginplaylistholder .helpfulholder').appendDummySpacers();
+			$('#pluginplaylistholder .fullwidth').not('.tagmenu').insertDummySpacers();
+		},
+
+		smartRadioClass: function() {
+			return 'menuitem containerbox smartradio collectionitem';
+		},
+
+		smartRadioIcom: function() {
+			return '<img class="fixed icon-wifi jalopy" src="newimages/transparent_big.png" />';
 		}
 
 	}

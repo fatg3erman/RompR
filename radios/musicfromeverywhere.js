@@ -101,7 +101,7 @@ var recommendationsRadio = function() {
 				//
 				// Recommendations For You
 				//
-				$('#pluginplaylists_everywhere').append(playlist.radioManager.standardBox('recommendationsRadio', null, 'icon-wifi', language.gettext('label_radio_recommended')));
+				$('#pluginplaylists_everywhere').append(playlist.radioManager.standardBox('recommendationsRadio', null, 'icon-music', language.gettext('label_radio_recommended')));
 			}
 		}
 	}
@@ -117,7 +117,7 @@ var yourMixRadio = function() {
 				//
 				// Recommendations For You
 				//
-				$('#pluginplaylists_everywhere').append(playlist.radioManager.standardBox('yourMixRadio', null, 'icon-wifi', language.gettext('label_radio_yourmix')));
+				$('#pluginplaylists_everywhere').append(playlist.radioManager.standardBox('yourMixRadio', null, 'icon-music', language.gettext('label_radio_yourmix')));
 			}
 		}
 	}
