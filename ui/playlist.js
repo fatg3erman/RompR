@@ -199,7 +199,11 @@ var playlist = function() {
 					class: 'menuitem containerbox playable smartradio collectionitem'+cls,
 					name: station + (param ? '+'+param : '')
 				});
-				container.append('<div class="svg-square fixed '+icon+'"></div>');
+				if (icon.includes('icon-')) {
+					container.append('<div class="svg-square fixed '+icon+'"></div>');
+				} else {
+					container.append('<img class="svg-square fixed" src="'+icon+'" />');
+				}
 				container.append('<div class="expand">'+label+'</div>');
 				return container;
 			},
@@ -227,7 +231,7 @@ var playlist = function() {
 
 			textEntry: function(icon, label, id) {
 				var html = '<div class="menuitem containerbox fullwidth">';
-				html += '<div class="svg-square fixed '+icon+'"></div>';
+				html += '<img class="svg-square fixed" src="'+icon+'" />';
 				html += '<div class="expand drop-box-holder"><input class="enter clearbox" id="'+id+'" type="text" placeholder="'+label+'" /></div>';
 				html += '<button class="fixed alignmid" name="'+id+'">'+language.gettext('button_playradio')+'</button>';
 				html += '</div>';

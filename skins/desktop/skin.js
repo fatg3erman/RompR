@@ -283,7 +283,7 @@ var layoutProcessor = function() {
 		},
 
 		smartRadioIcom: function() {
-			return '<div class="svg-square fixed icon-wifi"></div>';
+			return '<img class="svg-square fixed" src="newimages/relations.png" />';
 		}
 	}
 }();

@@ -177,6 +177,7 @@ var customRadioManager = function() {
 		var self = this;
 		var my_id = rule_counter;
 		rule_counter++;
+		playbutton = null;
 
 		var holder = $('<div>', {class: layoutProcessor.smartRadioClass()}).appendTo('#pluginplaylists');
 		var title = $('<div>', {class: "containerbox vertical-centre diddlypiddly"}).appendTo(holder);
@@ -184,7 +185,9 @@ var customRadioManager = function() {
 		title.append('<div class="expand drop-box-holder">'+params.name+'</div>');
 		bh = $('<div>', {class: 'fixed alignmid'}).appendTo(title);
 		var editbutton = $('<button>', {class: 'fixed alignmid'}).html(language.gettext('label_edit')).appendTo(bh);
+		// if (params.rules[0]['db_key'] != 'Nothing') {
 		var playbutton = $('<button>', {class: 'fixed alignmid'}).html(language.gettext('button_playradio')).appendTo(bh);
+		// }
 
 		// var dropdown = $('<div>', {class: 'invisible indent'}).appendTo(holder);
 		var dropdown = $('<div>', {class: 'invisible indent fullwidth smart-options'}).insertAfter(holder);
@@ -238,7 +241,9 @@ var customRadioManager = function() {
 				delete_button.on(prefs.click_event, self.delete);
 			}
 			save_button.on(prefs.click_event, self.save);
-			playbutton.on(prefs.click_event, self.play);
+			if (playbutton) {
+				playbutton.on(prefs.click_event, self.play);
+			}
 			editbutton.on(prefs.click_event, self.edit);
 		}
 
@@ -395,6 +400,9 @@ var customRadioManager = function() {
 			sd.sort(sort_stations);
 			for (let s of stations) {
 				s.remove();
+			}
+			while ($('#pluginplaylists').children().last().hasClass('collection_spacer')) {
+				$('#pluginplaylists').children().last().remove();
 			}
 			stations = new Array();
 			var found_default = false;

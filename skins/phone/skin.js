@@ -601,12 +601,14 @@ var layoutProcessor = function() {
 				let d = $(this).children('div.svg-square');
 				let i = $('<img>', {class: d.attr('class')}).removeClass('svg-square').addClass('jalopy').attr('src', 'newimages/transparent_big.png').insertBefore(d);
 				d.detach();
+				$(this).find('img.svg-square').removeClass('svg-square').addClass('jalopy');
 			});
 			$('#pluginplaylistholder').find('.menuitem.fullwidth').each(function() {
 				$(this).removeClass('fullwidth').addClass("containerbox smartradio collectionitem diddlypiddly");
-				let d = $(this).find('.svg-square');
+				let d = $(this).find('.svg-square').not('img');
 				let i = $('<img>', {class: d.attr('class')}).removeClass('svg-square').addClass('jalopy').attr('src', 'newimages/transparent_big.png').insertBefore(d);
 				d.detach();
+				$(this).find('img.svg-square').removeClass('svg-square').addClass('jalopy');
 			});
 
 			$('#pluginplaylistholder .helpfulholder').appendDummySpacers();
@@ -618,7 +620,7 @@ var layoutProcessor = function() {
 		},
 
 		smartRadioIcom: function() {
-			return '<img class="fixed icon-wifi jalopy" src="newimages/transparent_big.png" />';
+			return '<img class="fixed jalopy" src="newimages/relations.png" />';
 		}
 
 	}

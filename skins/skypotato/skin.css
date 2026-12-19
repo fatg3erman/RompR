@@ -943,6 +943,10 @@ div.helpfulalbum>div.tagh.albumthing {
 =====================================================================
 */
 
+div.smartradio.collectionitem {
+	text-align: center;
+}
+
 .invisible {
 	display:none;
 }
