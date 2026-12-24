@@ -13,7 +13,6 @@ jQuery.fn.menuReveal = async function() {
 	var holder = $('.openmenu[name="'+id+'"]');
 	var parent = holder.parent();
 	var adjustboxes = true;
-	var scrollto = false;
 
 	switch (true) {
 		case holder.hasClass('album'):
@@ -46,6 +45,12 @@ jQuery.fn.menuReveal = async function() {
 				$('<i>', {class: 'icon-blank timerspacer'}).appendTo(d);
 			}
 			adjustboxes = false;
+			// This is so we can scroll the main panel back to the same position when we close this menu.
+			try {
+				layoutProcessor.mscrollp[id] = parent.parent().parent().css('top');
+			} catch (e) {
+				layoutProcessor.mscrollp = {};
+			}
 			break;
 
 		case holder.hasClass('podcast'):
@@ -71,14 +76,14 @@ jQuery.fn.menuReveal = async function() {
 			break;
 
 		case self.hasClass('collectionpanel'):
-			// Albums panel, when an artist name is clicked on. Catch it because we DO need to appendDummySpacers
-			scrollto = false;
+			// Albums panel, when an artist name is clicked on. Catch it because we
+			// DO need to appendDummySpacers and put the artist info in.
+			layoutProcessor.mscrollp = {};
 			break;
 
 		default:
 			// Other dropdowns (eg podcast controls)
 			adjustboxes = false;
-			scrollto = false;
 			break;
 	}
 	if (self.hasClass('toggledown')) {
@@ -88,11 +93,8 @@ jQuery.fn.menuReveal = async function() {
 		var displaymode = self.hasClass('containerbox') ? 'flex' : 'block';
 		self.css({display: displaymode});
 	}
-	if (scrollto) {
-		layoutProcessor.scrollSourcesTo(parent);
-	}
 	if (adjustboxes) {
-		self.appendDummySpacers();
+		// self.appendDummySpacers();
 		layoutProcessor.postAlbumMenu(holder);
 	}
 	return this;
@@ -113,7 +115,7 @@ jQuery.fn.appendDummySpacers = function() {
 			}
 		}
 		// Think this is for Albums By Artist mode, also for radio station browsers
-		$(this).find('.configtitle').insertDummySpacers();
+		// $(this).find('.configtitle').insertDummySpacers();
 	});
 }
 
@@ -143,7 +145,7 @@ jQuery.fn.menuHide = async function() {
 	var id = self.attr('id');
 	var holder = $('.openmenu[name="'+id+'"]');
 	var parent = holder.parent();
-	var adjustboxes = true;
+	var scroller = parent.parent().parent();
 
 	switch (true) {
 		case holder.hasClass('album'):
@@ -183,11 +185,11 @@ jQuery.fn.menuHide = async function() {
 			} else {
 				self.css({display: 'none'});
 			}
-			adjustboxes = false;
 			break;
 	}
-	if (adjustboxes) {
-		layoutProcessor.scrollSourcesTo(parent);
+	if (layoutProcessor.mscrollp.hasOwnProperty(id) ) {
+		scroller.css('top', layoutProcessor.mscrollp[id]);
+		delete layoutProcessor.mscrollp[id];
 	}
 	return this;
 }
@@ -224,20 +226,35 @@ jQuery.fn.animatePanel = function(options) {
 	browser.rePoint();
 }
 
+
+jQuery.fn.removeArtistBanner = function() {
+	return this.each(function() {
+		var me = $(this);
+		while (me.next().hasClass('collection_spacer')) {
+			me.next().remove();
+		}
+		me.remove();
+	});
+}
+
 jQuery.fn.removeCollectionDrodown = function() {
 	this.each(function() {
 		var self = $(this);
-		self.removeDummySpacers();
-		self.remove();
+		if (self.hasClass('configtitle')) {
+			self.removeArtistBanner();
+		} else {
+			self.removeDummySpacers();
+			self.remove();
+		}
 	});
 }
 
 jQuery.fn.removeCollectionItem = function() {
 	this.each(function() {
-		if ($(this).attr('name').match(/artist/)) {
-			var self = $(this);
-		} else {
+		if ($(this).attr('name').match(/album/)) {
 			var self = $(this).parent();
+		} else {
+			var self = $(this);
 		}
 		self.removeDummySpacers();
 		self.remove();
@@ -247,6 +264,22 @@ jQuery.fn.removeCollectionItem = function() {
 jQuery.fn.insertAlbumAfter = function(albumindex, html, tracklist) {
 	return this.each(function() {
 		var me = $(this).parent();
+		var isopen = $('#'+albumindex).is(':visible');
+		var newthing = $(html);
+		if (isopen) {
+			var dropdown = $('#'+albumindex).detach().html(tracklist).updateTracklist().appendTo(newthing.find('.containerbox.openmenu'));
+		}
+		$('.openmenu[name="'+albumindex+'"]').removeCollectionItem();
+		newthing.insertAfter(me).scootTheAlbums();
+		if (isopen) {
+			dropdown.menuReveal();
+		}
+	});
+}
+
+jQuery.fn.insertAfterArtist = function(albumindex, html, tracklist) {
+	return this.each(function() {
+		var me = $(this);
 		var isopen = $('#'+albumindex).is(':visible');
 		var newthing = $(html);
 		if (isopen) {
@@ -281,8 +314,19 @@ jQuery.fn.insertAlbumAtStart = function(albumindex, html, tracklist) {
 	});
 }
 
+jQuery.fn.insertArtistAtStart = function(html) {
+	return this.each(function() {
+		if ($(this).children('.clickalbum').length > 0) {
+			$(html).insertAfter($(this).children('.clickalbum').last());
+		} else {
+			4(html).prependTo($(this));
+		}
+	});
+}
+
 jQuery.fn.insertArtistAfter = function(html) {
 	return this.each(function() {
+		debug.mark('INS', 'Insert Artist After');
 		var me = $(this);
 		if (me.hasClass('artist')) {
 			$(html).insertAfter(me);
@@ -292,11 +336,11 @@ jQuery.fn.insertArtistAfter = function(html) {
 	});
 }
 
-jQuery.fn.doThingsAfterDisplayingListOfAlbums = function() {
-	return this.each(function() {
-		$(this).appendDummySpacers();
-	});
-}
+// jQuery.fn.doThingsAfterDisplayingListOfAlbums = function() {
+// 	return this.each(function() {
+// 		$(this).appendDummySpacers();
+// 	});
+// }
 
 jQuery.fn.hide_panel = function() {
 	return this.each(function() {
@@ -331,6 +375,7 @@ var layoutProcessor = function() {
 	var headertimer;
 	var loading_ui = true;
 	var artistinfotimer;
+	var mscrollp = {};
 
 	function showPanel(source) {
 		debug.log("UI","Showing Panel",source);
@@ -363,7 +408,7 @@ var layoutProcessor = function() {
 			$('#podholder').addClass('containerbox');
 			$('#fruitbat').removeClass('fullwidth').addClass('containerbox wrap');
 		}
-		$('#fruitbat').appendDummySpacers();
+		// $('#fruitbat').appendDummySpacers();
 	}
 
 	function fanoogleSearcher() {
@@ -687,12 +732,19 @@ var layoutProcessor = function() {
 			debug.debug('COLLECTION', details);
 			infobar.notify((details.isaudiobook == 0) ? language.gettext('label_addedtocol') : language.gettext('label_addedtosw'));
 			if (details.isaudiobook > 0 && prefs.chooser == 'audiobooklist') {
-				layoutProcessor.scrollCollectionTo('.openmenu[name="zartist'+details.artistindex+'"]');
-				layoutProcessor.scrollSourcesTo('.openmenu[name="zalbum'+details.albumindex+'"]');
+				if (details.artistindex) {
+					let artistmenu = '.openmenu[name="'+details.artistindex+'"]';
+					layoutProcessor.scrollCollectionTo($(artistmenu));
+				}
 			} else if (prefs.chooser == 'albumlist') {
-				layoutProcessor.scrollCollectionTo('.openmenu[name="aartist'+details.artistindex+'"]');
-				layoutProcessor.scrollSourcesTo('.openmenu[name="aalbum'+details.albumindex+'"]');
+				if (details.artistindex) {
+					let artistmenu = '.openmenu[name="'+details.artistindex+'"]';
+					layoutProcessor.scrollCollectionTo($(artistmenu));
+				}
 			}
+			let albummenu = $('.openmenu[name="'+details.albumindex+'"]');
+			layoutProcessor.scrollSourcesTo(albummenu);
+			albummenu.click();
 		},
 
 		playlistupdate: function(upcoming) {
@@ -710,8 +762,8 @@ var layoutProcessor = function() {
 
 		notifyAddTracks: function() {
 			clearTimeout(headertimer);
-			$('#plmode').fadeOut(500, function() {
-				$('#plmode').html(language.gettext('label_addingtracks')).fadeIn(500);
+			$('#plmoder').fadeOut(500, function() {
+				$('#plmoder').html(language.gettext('label_addingtracks')).fadeIn(500);
 			});
 		},
 
@@ -724,23 +776,23 @@ var layoutProcessor = function() {
 				}
 			}
 			debug.core('DOFANCYHEADERS', 'Lines is',lines);
-			if (lines.length == 0 && $('#plmode').html() != '') {
+			if (lines.length == 0 && $('#plmoder').html() != '') {
 				currheader = 0;
-				$('#plmode').fadeOut(500, function() {
-					$('#plmode').html('').fadeIn(500);
+				$('#plmoder').fadeOut(500, function() {
+					$('#plmoder').html('').fadeIn(500);
 				});
 			} else if (lines.length == 1 && $('#plmode').html() != lines[0]) {
-				$('#plmode').fadeOut(500, function() {
-					$('#plmode').html(lines[0]).fadeIn(500);
+				$('#plmoder').fadeOut(500, function() {
+					$('#plmoder').html(lines[0]).fadeIn(500);
 				});
 			} else {
 				currheader++;
 				if (currheader >= lines.length) {
 					currheader = 0;
 				}
-				if ($('#plmode').html() != lines[currheader]) {
-					$('#plmode').fadeOut(500, function() {
-						$('#plmode').html(lines[currheader]).fadeIn(500, function() {
+				if ($('#plmoder').html() != lines[currheader]) {
+					$('#plmoder').fadeOut(500, function() {
+						$('#plmoder').html(lines[currheader]).fadeIn(500, function() {
 							headertimer = setTimeout(layoutProcessor.doFancyHeaderStuff, 5000);
 						});
 					});
@@ -769,6 +821,7 @@ var layoutProcessor = function() {
 		},
 
 		setRadioModeHeader: function(html) {
+			$("#plmode").html(html);
 			if (html != headers['radiomode']) {
 				headers['radiomode'] = html;
 				layoutProcessor.doFancyHeaderStuff();
@@ -798,7 +851,7 @@ var layoutProcessor = function() {
 				if (n.indexOf('_') == -1) {
 					return makeNewPanel(element, name);
 				} else {
-					return $('<div>', {id: name, class: 'indent containerbox wrap fullwidth notfilled removeable is-albumlist', style: 'display: none'}).insertAfter(element);
+					return $('<div>', {id: name, class: 'indent containerbox wrap fullwidth notfilled removeable is-albumlist dirmenu', style: 'display: none'}).insertAfter(element);
 				}
 			} else if (element.hasClass('searchdir')) {
 
@@ -832,7 +885,7 @@ var layoutProcessor = function() {
 				handleClass: 'configtitle',
 				handleshow: false
 			});
-			$('#plmode').detach().appendTo('#nowplaying_icons').addClass('tright');
+			// $('#plmode').detach().appendTo('#nowplaying_icons').addClass('tright');
 			$('#volume').volumeControl({
 				orientation: 'vertical',
 				command: player.controller.volume
@@ -897,7 +950,7 @@ var layoutProcessor = function() {
 							}
 						).appendTo($('#'+element.attr('name')));
 
-						lastfm.artist.getInfo({artist: name},
+						lastfm.artist_getInfo({artist: name},
 							layoutProcessor.artistInfo,
 							layoutProcessor.artistInfoError,
 							divname
@@ -938,12 +991,31 @@ var layoutProcessor = function() {
 		},
 
 		setupPersonalRadio: function() {
-			// Don't append dummy spacers to the spotify panel, because we append
-			// saved crazy playlists here and it fucks up unless we do nasty skin-dependent
-			// shit in the crazy plugin, which is not nice.
+			$('#pluginplaylistslist').find('.playable.smartradio.collectionitem').each(function() {
+				let d = $(this).children('div.svg-square');
+				let i = $('<img>', {class: d.attr('class')}).removeClass('svg-square').addClass('jalopy').attr('src', 'newimages/transparent_big.png').insertBefore(d);
+				d.detach();
+				$(this).find('img.svg-square').removeClass('svg-square').addClass('jalopy');
+			});
+			$('#pluginplaylistslist').find('.menuitem.fullwidth').each(function() {
+				$(this).removeClass('fullwidth').addClass("containerbox smartradio collectionitem diddlypiddly");
+				let d = $(this).find('.svg-square').not('img');
+				let i = $('<img>', {class: d.attr('class')}).removeClass('svg-square').addClass('jalopy').attr('src', 'newimages/transparent_big.png').insertBefore(d);
+				d.detach();
+				$(this).find('img.svg-square').removeClass('svg-square').addClass('jalopy');
+			});
 			$('#pluginplaylistslist .helpfulholder').appendDummySpacers();
 			$('#pluginplaylistslist .fullwidth').not('.tagmenu').insertDummySpacers();
+		},
+
+		smartRadioClass: function() {
+			return 'menuitem containerbox smartradio collectionitem';
+		},
+
+		smartRadioIcom: function() {
+			return '<img class="fixed jalopy" src="newimages/relations.png" />';
 		}
+
 
 	}
 }();

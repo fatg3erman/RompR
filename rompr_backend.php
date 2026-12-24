@@ -104,6 +104,7 @@ function check_lastfm_sync() {
     if (!prefs::get_pref('sync_lastfm_at_start') || prefs::get_pref('lastfm_session_key') == '')
         return;
 
+    $lfm = new lastfm();
     $next = prefs::get_pref('next_lastfm_synctime') - time();
     if ($next > 0) {
         logger::mark('DAEMON', 'Next LastFM Sync Check is in',($next / 60),'minutes');
@@ -119,7 +120,7 @@ function check_lastfm_sync() {
         prefs::$database = new metaDatabase();
         while ($page > 0) {
             $options['page'] = $page;
-            $tracks = lastfm::get_recent_tracks($options);
+            $tracks = $lfm->get_recent_tracks($options);
             if (count($tracks) == 0) {
                 logger::debug('LASTFM-SYNC', 'No Tracks in page',$page);
                 $page = 0;

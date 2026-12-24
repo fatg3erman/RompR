@@ -16,7 +16,6 @@
 
 	--track-control-icon-size: var(--medium-icon-size);
 
-	--stupid-rounded-corner-buffer-size: 0px;
 }
 
 body {
@@ -31,12 +30,6 @@ body {
 	flex-grow: 1;
 	flex-shrink: 1;
 	flex-basis: auto;
-}
-
-#stupidroundedcorners {
-	flex-grow: 0;
-	flex-shrink:0;
-	height: var(--stupid-rounded-corner-buffer-size);
 }
 
 h1 {
@@ -88,6 +81,33 @@ button.spinable.icon-spin6 {
     background-clip:border-box;
 }
 
+#fruitbat,
+.another_holder_div
+{
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+}
+
+.collectionitem:not(.masonry_opened) {
+	flex-grow: 1;
+	flex-shrink: 1;
+	flex-basis: 20%;
+	min-width: 200px;
+	max-width: 320px;
+}
+
+.collectionitem:not(.collection_spacer) {
+	box-sizing:border-box;
+	border: 4px solid transparent;
+	/*transition: width 0.5s ease;*/
+}
+
+#podcast_search {
+	display: flex;
+	flex-wrap: wrap;
+}
+
 /*
 =====================================================================
 =
@@ -103,6 +123,7 @@ button.spinable.icon-spin6 {
 	padding:0px;
 	margin:0px;
 	border:none;
+	z-index: 21;
 }
 
 @media screen and (orientation:  portrait) {
@@ -138,28 +159,28 @@ button.spinable.icon-spin6 {
 */
 
 body.headerbottom #loadsawrappers {
-	order: 0;
+	order: 1;
 }
 
 body.headerbottom #headerbar {
-	order: 1;
+	order: 2;
 }
 
 body.headertop #headerbar {
-	order: 0;
-}
-
-body.headertop #loadsawrappers {
 	order: 1;
 }
 
+body.headertop #loadsawrappers {
+	order: 2;
+}
+
 body.headerbottom div.rightmenu {
-	bottom:calc(38px + var(--stupid-rounded-corner-buffer-size));
+	bottom:calc(38px + var(--stupid-rounded-corner-buffer-size) + env(safe-area-inset-bottom));
 	right:0px;
 }
 
 body.headertop div.rightmenu {
-	top: 38px;
+	top: calc(38px + env(safe-area-inset-top) + var(--apple-are-twats-height));
 	right:0px;
 }
 
@@ -168,11 +189,15 @@ body.headerbottom #notifications {
 }
 
 body.headertop #notifications {
-	bottom:var(--stupid-rounded-corner-buffer-size);
+	bottom: calc(var(--stupid-rounded-corner-buffer-size) + env(safe-area-inset-bottom));
+}
+
+#top-padding-box {
+	order: 0;
 }
 
 #stupidroundedcorners {
-	order: 2;
+	order: 3;
 }
 
 /*
@@ -186,6 +211,7 @@ body.headertop #notifications {
 #loadsawrappers {
 	width: 100%;
 	overflow:hidden;
+	z-index: 20;
 }
 
 #albumcover {
@@ -320,11 +346,6 @@ body.headertop #notifications {
 	padding-top:1px;
 }
 
-[id^="pluginplaylists"] .drop-box {
-	margin-left: 40px;
-	/* 40px is the width of svg-square, 6em seems to make up for the button */
-	width: calc(100% - 6em);
-}
 
 [id^="pluginplaylists"] button {
 	height: 3em;
@@ -670,24 +691,34 @@ div.normalmenu {
 }
 
 .album-extra-controls {
-	height: var(--cover-size);
 	display: flex;
-	flex-direction: column;
+	flex-direction: row;
 	flex-grow: 0;
 	flex-shrink: 0;
 	text-align: center;
-	margin-left: 1em;
+	margin-left: 0px;
+	margin-right: 8px;
+	margin-top: 4px;
+	margin-bottom: 2px;
 	justify-content: center;
 }
 
 .album-extra-controls>i {
 	flex-grow: 1;
 	flex-shrink: 1;
+	width: var(--small-icon-size);
+	height: var(--small-icon-size);
 }
 
 .album-extra-controls>span {
 	margin-top: 2px;
 	margin-bottom: 2px;
+	padding-left: 0.75em;
+	padding-right: 0.75em;
+}
+
+.newpod {
+	margin-left: unset;
 }
 
 i.phone-dropdown-button {
@@ -1569,8 +1600,28 @@ span.timer-time {
 =====================================================================
 */
 
+div.playable.smartradio.collectionitem {
+	background-color: var(--album2-colour);
+	background-clip: padding-box;
+	padding: 4px;
+	flex-direction: column;
+}
+
+.smartradio .jalopy {
+	width: 60% !important;
+	margin-bottom: 1.5em;
+}
+
+.diddlypiddly {
+	flex-direction: column;
+}
+
 .invisible {
 	display:none;
+}
+
+div.smartradio.collectionitem {
+	text-align: center;
 }
 
 ul.info-links-column>li:not(.info-list-title) {

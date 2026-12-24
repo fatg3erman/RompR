@@ -2,6 +2,8 @@
 
 class tuneinplugin {
 
+	private $audio_started = false;
+
 	private $domains = ['podcasts', 'radio'];
 	// private $browsing = true;
 
@@ -67,6 +69,11 @@ class tuneinplugin {
 					print uibits::ui_config_header([
 						'label_text' => $att['text']
 					]);
+					if ($this->audio_started) {
+						$this->audio_started = false;
+						uibits::end_section();
+						uibits::post_radio();
+					}
 					$this->parse_tree($o, $title);
 					break;
 
@@ -75,11 +82,20 @@ class tuneinplugin {
 						(!isset($att['key']) && in_array('radio', $this->domains))
 						|| (isset($att['key']) && in_array('podcasts', $this->domains))
 					) {
+						if ($this->audio_started) {
+							$this->audio_started = false;
+							uibits::end_section();
+							uibits::post_radio();
+						}
 						uibits::printRadioDirectory($att, true, 'tunein');
 					}
 					break;
 
 				case 'audio':
+					if (!$this->audio_started) {
+						$this->audio_started = true;
+						uibits::pre_radio();
+					}
 					switch ($att['item']) {
 						case 'station':
 							if (!in_array('radio', $this->domains))
@@ -119,6 +135,12 @@ class tuneinplugin {
 					break;
 
 			}
+		}
+
+		if ($this->audio_started) {
+			$this->audio_started = false;
+			uibits::end_section();
+			uibits::post_radio();
 		}
 
 	}

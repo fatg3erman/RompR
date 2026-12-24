@@ -170,14 +170,24 @@ var podcasts = function() {
 			if (!element) {
 				element = $('i.icon-podcast-circled.choosepanel');
 			}
-			await clickRegistry.loadContentIntoTarget({
-				target: $('#fruitbat'),
-				clickedElement: element,
-				uri: 'api/podcasts/',
-				data: {url: url, populate: 1},
-				type: 'POST'
-			});
+			try {
+				await clickRegistry.loadContentIntoTarget({
+					target: $('#fruitbat'),
+					clickedElement: element,
+					uri: 'api/podcasts/',
+					data: {url: url, populate: 1},
+					type: 'POST',
+					onerror: podcasts.urlerror
+				});
+			} catch (err) {
+				debug.error("GADZOOKS!", err);
+			}
 			podcasts.doNewCount();
+		},
+
+		urlerror: function(err) {
+			debug.error("BADZOOKS!", err);
+			infobar.error(err);
 		},
 
 		reloadList: async function() {

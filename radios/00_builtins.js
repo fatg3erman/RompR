@@ -14,48 +14,48 @@ var starRadios = function() {
 			//
 			// All Tracks at random
 			//
-			$('#pluginplaylists').append(playlist.radioManager.standardBox('starRadios', 'allrandom', 'icon-allrandom', language.gettext('label_allrandom')));
+			$('#pluginplaylists').append(playlist.radioManager.standardBox('starRadios', 'allrandom', 'newimages/randomtracks.png', language.gettext('label_allrandom')));
 
 			//
 			// All Albums at random
 			//
-			$('#pluginplaylists').append(playlist.radioManager.standardBox('starRadios', 'randomalbums', 'icon-allrandom', language.gettext('label_randomalbums')));
+			$('#pluginplaylists').append(playlist.radioManager.standardBox('starRadios', 'randomalbums', 'newimages/randomalbums.png', language.gettext('label_randomalbums')));
 
 			//
 			// Never Played Tracks
 			//
-			$('#pluginplaylists').append(playlist.radioManager.standardBox('starRadios', 'neverplayed', 'icon-neverplayed', language.gettext('label_neverplayed')));
+			$('#pluginplaylists').append(playlist.radioManager.standardBox('starRadios', 'neverplayed', 'newimages/unlistened.png', language.gettext('label_neverplayed')));
 
 			//
 			// Recently Played Tracks
 			//
-			$('#pluginplaylists').append(playlist.radioManager.standardBox('starRadios', 'recentlyplayed', 'icon-recentlyplayed', language.gettext('label_recentlyplayed')));
+			$('#pluginplaylists').append(playlist.radioManager.standardBox('starRadios', 'recentlyplayed', 'newimages/calendar-icon.png', language.gettext('label_recentlyplayed')));
 
 			//
 			// Favourite Tracks
 			//
-			$('#pluginplaylists').append(playlist.radioManager.standardBox('starRadios', 'mostplayed', 'icon-music', language.gettext('label_mostplayed')));
+			$('#pluginplaylists').append(playlist.radioManager.standardBox('starRadios', 'mostplayed', 'newimages/fave-tracks.png', language.gettext('label_mostplayed')));
 
 			//
 			// Favourite Albums
 			//
-			$('#pluginplaylists').append(playlist.radioManager.standardBox('starRadios', 'favealbums', 'icon-music', language.gettext('label_favealbums')));
+			$('#pluginplaylists').append(playlist.radioManager.standardBox('starRadios', 'favealbums', 'newimages/fave-albums.svg', language.gettext('label_favealbums')));
 
 			//
 			// Recently Added Tracks
 			//
-			$('#pluginplaylists').append(playlist.radioManager.standardBox('starRadios', 'recentlyadded_random', 'icon-recentlyplayed', language.gettext('label_recentlyadded_random')));
-			$('#pluginplaylists').append(playlist.radioManager.standardBox('starRadios', 'recentlyadded_byalbum', 'icon-recentlyplayed', language.gettext('label_recentlyadded_byalbum')));
+			$('#pluginplaylists').append(playlist.radioManager.standardBox('starRadios', 'recentlyadded_random', 'newimages/newtracks.png', language.gettext('label_recentlyadded_random')));
+			$('#pluginplaylists').append(playlist.radioManager.standardBox('starRadios', 'recentlyadded_byalbum', 'newimages/newalbums.png', language.gettext('label_recentlyadded_byalbum')));
 
 			//
 			// Tag
 			//
 			var a = $('<div>', {class: "menuitem fullwidth"}).appendTo('#pluginplaylists');
-			var c = $('<div>', {class: "containerbox expand spacer vertical-centre radio-dropdown"}).
+			var c = $('<div>', {class: "containerbox expand spacer vertical-centre radio-dropdown diddlypiddly"}).
 				appendTo(a).makeTagMenu({
 				textboxname: 'cynthia',
 				placeholder: 'Tag',
-				labelhtml: '<i class="icon-tags svg-square"></i>',
+				labelhtml: '<img class="svg-square" src="newimages/tag-icon.png" />',
 				populatefunction: tagAdder.populateTagMenu,
 				buttontext: language.gettext('button_playradio'),
 				buttonfunc: starHelpers.tagPopulate
@@ -65,11 +65,11 @@ var starRadios = function() {
 			// Genre
 			//
 			var a = $('<div>', {class: "menuitem fullwidth"}).appendTo('#pluginplaylists');
-			var c = $('<div>', {class: "containerbox expand spacer vertical-centre radio-dropdown"}).
+			var c = $('<div>', {class: "containerbox expand spacer vertical-centre radio-dropdown diddlypiddly"}).
 				appendTo(a).makeTagMenu({
 				textboxname: 'farrago',
 				placeholder: 'Genre',
-				labelhtml: '<i class="icon-music svg-square"></i>',
+				labelhtml: '<img class="svg-square" src="newimages/genre-icon.png" />',
 				populatefunction: starHelpers.populateGenreMenu,
 				buttontext: language.gettext('button_playradio'),
 				buttonfunc: starHelpers.genrePopulate
@@ -79,11 +79,11 @@ var starRadios = function() {
 			// Artist
 			//
 			var a = $('<div>', {class: "menuitem fullwidth"}).appendTo('#pluginplaylists');
-			var c = $('<div>', {class: "containerbox expand spacer vertical-centre radio-dropdown"}).
+			var c = $('<div>', {class: "containerbox expand spacer vertical-centre radio-dropdown diddlypiddly"}).
 				appendTo(a).makeTagMenu({
 				textboxname: 'bobblehat',
 				placeholder: 'Tracks By Artist',
-				labelhtml: '<i class="icon-artist svg-square"></i>',
+				labelhtml: '<img class="svg-square" src="newimages/artist-icon.png" />',
 				populatefunction: starHelpers.populateArtistMenu,
 				buttontext: language.gettext('button_playradio'),
 				buttonfunc: starHelpers.artistPopulate

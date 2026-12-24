@@ -200,7 +200,8 @@ language::add_translations([
 	"albumart_newtab" =>					"Google Search in New Tab",
 	"albumart_dragdrop" =>					"You can drag-and-drop images from your hard drive or another browser window directly onto the image (in most browsers)",
 	"albumart_showmore" =>					"Show More Results",
-	"albumart_googleproblem" =>				"There was a problem. Brave said",
+	"albumart_googleproblem" =>				"There was an error.",
+	"albumart_noapikey" =>					"You have not configured a Brave API Key",
 	"albumart_getthese" =>					"Get These Covers",
 	"albumart_nocovercount" =>				"albums without a cover",
 	"albumart_getting" =>					"Getting",
@@ -516,7 +517,7 @@ language::add_translations([
 	"config_players" =>						"Players",
 	"button_edit_players" =>				"Edit Players",
 
-	"label_play_all" =>						"Play All by this Artist",
+	"label_play_all" =>						"Play All",
 	"label_last_played" =>					"Last Played:",
 	"label_station_website" =>				"Station Website",
 
@@ -736,6 +737,7 @@ language::add_translations([
 	"label_recommenddesc" =>				'A Radio Station of recommendations based on your listening. Powered by %s',
 	"label_rmixdesc" =>						'A Radio Station of music by artists you love and artists like them. Powered by %s',
 	"config_stupid_round_corners" =>		'Padding at bottom of screen (to help on phones with round corners or controls that get in the way)',
+	"config_apple_are_twats" =>				"Padding at top of screen (mostly because of Apple's stupid gradient)",
 	"config_clearfirst" =>					'Empty Play Queue before starting',
 	"label_classicalrules" =>				'Classical Music Sorting Rules',
 	"config_classicalrules" =>				'Use Different Rules for Sorting Classical Music',
@@ -762,8 +764,16 @@ language::add_translations([
 	"config_touch_help" =>					"Additional icon spacing for touch interfaces",
 	"config_country" =>						"Country",
 
-	"label_play_playlist" =>				"Play This Playlist"
-
+	"label_play_playlist" =>				"Play This Playlist",
+	"bandcamp_error" =>						"Could not find info from Bandcamp",
+	"button_infobandcamp" =>				"Info Panel (Bandcamp)",
+	"label_location" =>						"Location",
+	"label_viewbc" =>						"View on Bandcamp",
+	"label_upcoming" =>						"Upcoming Shows",
+	"lyrics_instrumental" =>				"(Instrumental)",
+	"config_prefersynced" =>				"Prefer Synced Lyrics",
+	"error_allmusic" =>						"No Data From AllMusic",
+	"error_soundcloud" =>					"No Data From SoundCloud"
 ]);
 
 ?>

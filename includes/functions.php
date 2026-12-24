@@ -34,13 +34,14 @@ function format_tracknum($tracknum) {
 }
 
 function format_podcast_text($d) {
+	$d = preg_replace('/ (https*:\/\/.+?)([\s\n\r\0])/', ' <a target="_blank" href="$1">$1</a>$2', $d);
+	$d = preg_replace('/ (https*:\/\/.+?)$/', ' <a target="_blank" href="$1">$1</a>', $d);
 	$d = preg_replace('/style\s*=\s*\".*?\"/', '', $d);
 	$d = preg_replace('/<p>\s*<\/p>/', '', $d);
 	$d = preg_replace('/<p>&nbsp;<\/p>/', '', $d);
 	$d = preg_replace('/\n|(\r\n)/', '<br/>', $d);
 	$d = preg_replace('/(<br\s*\/*>)+/', '<br/>', $d);
 	$d = preg_replace('/<\/p><br>/', '</p>', $d);
-	// $d = preg_replace('/& /', '&amp; ', $d);
 	$d = preg_replace('/<hr *\/*>/', '<br />', $d);
 	$d = preg_replace('/<a/', '<a terget="_blank"', $d);
 	return $d;
@@ -56,6 +57,11 @@ function update_audio_tags($download_file, $tags, $track_image_file) {
 
 function update_id3_tags($download_file, $tags, $track_image_file) {
 	logger::log('TAGGER', 'Writing ID3 tags to',$download_file);
+	if (array_key_exists('text', $tags)) {
+		logger::log("TAGGER", "Removing text tag");
+		unset($tags['text']);
+	}
+	logger::log('TAGGER', print_r($tags, true));
 	getid3_lib::IncludeDependency(GETID3_INCLUDEPATH.'write.php', __FILE__, true);
 	$tagwriter = new getid3_writetags();
 
@@ -100,8 +106,8 @@ function update_m4a_tags($download_file, $tags, $track_image_file) {
 		foreach ($tags as &$tag) {
 			$tag[0] = str_replace('"', '\"', $tag[0]);
 		}
-		$cmdline = $ap.'AtomicParsley "'.$download_file
-			.'" --artist "'.$tags['artist'][0]
+		$cmdline = $ap.'AtomicParsley '.escapeshellarg($download_file)
+			.' --overWrite --artist "'.$tags['artist'][0]
 			.'" --title "'.$tags['title'][0]
 			.'" --album "'.$tags['album'][0]
 			.'" --albumArtist "'.$tags['albumartist'][0]
@@ -110,7 +116,7 @@ function update_m4a_tags($download_file, $tags, $track_image_file) {
 			$cmdline .= ' --tracknum '.$tags['track_number'][0];
 		}
 		if ($track_image_file && is_file($track_image_file)) {
-			$cmdline .= ' --artwork "'.$track_image_file.'"';
+			$cmdline .= ' --artwork '.escapeshellarg($track_image_file);
 		}
 		logger::trace('TAGGER', "cmdline is", $cmdline);
 		$o = [];
@@ -735,8 +741,11 @@ function rrmdir($path) {
 	rmdir($path);
 }
 
-function http_status_code_string($code)
-{
+function http_status_code_message($code) {
+	return "($code ".http_status_code_string($code).")";
+}
+
+function http_status_code_string($code) {
 	// Source: http://en.wikipedia.org/wiki/List_of_HTTP_status_codes
 
 	switch( $code )
@@ -971,7 +980,7 @@ function printFileSearch(&$tree) {
 function printFileItem($displayname, $fullpath, $time) {
 	global $prefs;
 	$ext = strtolower(pathinfo($fullpath, PATHINFO_EXTENSION));
-	print '<div class="clickable clicktrack playable ninesix draggable indent containerbox line" name="'.
+	print '<div class="clickable clicktrack playable ninesix draggable indent containerbox line dirbrowse" name="'.
 		rawurlencode($fullpath).'">';
 
 	if (prefs::get_pref('music_directory_albumart') != '' &&
@@ -995,7 +1004,7 @@ function printFileItem($displayname, $fullpath, $time) {
 }
 
 function printPlaylistItem($displayname, $fullpath) {
-	print '<div class="clickable clickcue playable ninesix draggable indent containerbox line" name="'.
+	print '<div class="clickable clickcue playable ninesix draggable indent containerbox line dirbrowse" name="'.
 		rawurlencode($fullpath).'">';
 	print '<i class="icon-doc-text fixed collectionitem"></i>';
 	print '<div class="expand">'.$displayname.'</div>';
@@ -1161,6 +1170,14 @@ function create_body_tag($base_class) {
 		print ' headertop';
 	}
 	print '">'."\n";
+
+	// This gets rid of the gradient at the top of the screen on iPadOS. This element start at 5px then
+	// gets moved up one pixel at page load. Some genius worked it out.
+	// https://www.reddit.com/r/PWA/comments/1w5mqj1/ios_27_beta_blurs_the_top_edge_of_installed_pwas/
+	print '<div id="apple-twats" aria-hidden="true"></div>'."\n";
+
+	print '<div id="top-padding-box"></div>'."\n";
+
 }
 
 function strip_track_name($thing) {
@@ -1225,6 +1242,19 @@ function metaphone_compare($search_term, $found_term, $match_distance = null) {
 		logger::core('METAPHONE', $new_found,'does not match',$new_search);
 		return false;
 	}
+}
+
+function getElementsByClass(&$parentNode, $tagName, $className) {
+	$nodes = array();
+	$childNodeList = $parentNode->getElementsByTagName($tagName);
+	for ($i = 0; $i < $childNodeList->length; $i++) {
+		$temp = $childNodeList->item($i);
+		if (stripos($temp->getAttribute('class'), $className) !== false) {
+			$nodes[]=$temp;
+		}
+	}
+
+	return $nodes;
 }
 
 ?>

@@ -11,19 +11,20 @@
 
     --document-bg-colour: unset;
     --document-bg-image: url('themes/vellum-seamless-repeating-white.jpg');
+    --apple-are-twats-colour: rgba(229, 184, 143, 0.99);
 
 
 
 
     --highlight-bg-colour: unset;
-    --highlight-bg-image: url('themes/tanpaper.jpg');
+    --highlight-bg-image: url('themes/Paper1.jpg');
 
-    --text-colour: black;
+    --text-colour: rgba(0, 0, 0, 0.85);
     --placeholder-colour: #707070;
     --border-colour: #dddddd;
     --border-colour-dark: #555555;
     --link-colour: #12569a;
-    --highlight-colour: #cc5500;
+    --highlight-colour: #0000ff;
 
     --headerbar-bg-colour-mob: unset;
     --headerbar-bg-image-mob: var(--highlight-bg-image);
@@ -63,19 +64,20 @@
     --infopane-bg-colour: unset;
     --infopane-bg-image: url('themes/vellum-seamless-repeating-white.jpg');
     --infopane-text-colour: unset;
+    --error-colour: red;
 
     --infopane-header-bg-colour: unset;
     --infopane-header-bg-image: url('themes/tanpaper.jpg');
 
-    --selected-bg-colour: #CC5500;
+    --selected-bg-colour: rgba(255, 72, 0, 0.2);
 
     --button-colour: var(--text-colour);
     --button-hover-colour: var(--highlight-colour);
     --button-border: none;
     --button-hover-border: none;
-    --button-bg-colour: transparent;
+    --button-bg-colour: rgba(0, 0, 0, 0.2);
     --button-bg-image:  none;
-    --button-bg-hover-colour: rgba(255, 72, 0, 0.1);
+    --button-bg-hover-colour: rgba(255, 72, 0, 0.2);
     --button-bg-hover-image:  none;
     --button-font-weight: bold;
     --button-hover-shadow: unset;
@@ -171,3 +173,9 @@ input.inbrowser, div.inbrowser {
 {
     border: 1px solid var(--border-colour);
 }
+
+#alarmdropper .helpfulalbum {
+    background-color: transparent !important;
+    background-image: none !important;
+}
+

@@ -830,6 +830,11 @@ function combine_spotify_artists(artists) {
 function spotifyTrackListing(data, show_add_button) {
 	debug.log('TRACKLIST', data);
 	var h = '';
+	if (data.external_url) {
+		h += '<div class="albumthinglink">';
+		h += '<a href="' + data.external_url + '" target="_blank">' + data.link_title + '</a>';
+		h += '</div>';
+	}
 	for(var i in data.tracks.items) {
 		var domain = playlist.getDomain(data.tracks.items[i].uri);
 		if (player.canPlay(domain)) {
@@ -886,18 +891,27 @@ function ratingCalc(element, event) {
 
 function format_remote_api_error(msg, err) {
 	let errormessage = language.gettext(msg);
-	if (err.statusText)
-		errormessage += ' ('+err.status+' '+err.statusText+')';
-	if (err.responseJSON && err.responseJSON.error && err.responseJSON.error.message) {
-		errormessage += ' ('+err.responseJSON.error.message+')';
-	} else if (err.responseJSON && err.responseJSON.message) {
-		errormessage += ' ('+err.responseJSON.message+')';
-	} else if (err.message) {
-		// For user-created Error objects and conveniently for Last.FM API errors
-		errormessage += ' ('+err.message+')';
-	} else if (err.error) {
-		// This needs to come after message, as Last.FM errors contain error as an error code
-		errormessage += ' ('+err.error+')';
+	try {
+		if (err.message) {
+			// For user-created Error objects and conveniently for Last.FM API errors
+			errormessage += ' ('+err.message+')';
+		} else if (err.error && err.error.detail) {
+			// This needs to come after message, as Last.FM errors contain error as an error code
+			errormessage += ' ('+err.error.detail+')';
+		} else if (err.error) {
+			// This needs to come after message, as Last.FM errors contain error as an error code
+			errormessage += ' ('+err.error+')';
+		} else if (err.statusText) {
+			errormessage += ' ('+err.status+' '+err.statusText+')';
+		} else if (err.responseJSON && err.responseJSON.error && err.responseJSON.error.message) {
+			errormessage += ' ('+err.responseJSON.error.message+')';
+		} else if (err.responseJSON && err.responseJSON.message) {
+			errormessage += ' ('+err.responseJSON.message+')';
+		} else {
+			errormessage += ' ('+err+')';
+		}
+	} catch (error) {
+		errormessage += ' ('+err+')';
 	}
 	return errormessage;
 }

@@ -3,9 +3,9 @@
 define('ROMPR_MAX_TRACKS_PER_TRANSACTION', 250);
 define('ROMPR_COLLECTION_VERSION', 6);
 define('ROMPR_IMAGE_VERSION', 4);
-define('ROMPR_SCHEMA_VERSION', 107);
+define('ROMPR_SCHEMA_VERSION', 110);
 define('ROMPR_MIN_SCHEMA_VERSION', 63);
-define('ROMPR_VERSION', '2.29');
+define('ROMPR_VERSION', '2.31');
 define('ROMPR_IDSTRING', 'RompR Music Player '.ROMPR_VERSION);
 define('ROMPR_MOPIDY_MIN_VERSION', 1.1);
 define('ROMPR_UNKNOWN_STREAM', "Unknown Internet Stream");
@@ -13,6 +13,7 @@ define('ROMPR_MIN_SQLITE_VERSION', '3.24');
 define('ROMPR_MIN_MYSQL_VERSION', '8.0.19');
 define('ROMPR_MIN_MARIADB_VERSION', '10.6.0');
 define('ROMPR_MIN_PHP_VERSION', '7.3.0');
+define('JSON_TYPE', 'application/json');
 
 define('ROMPR_MIN_TRACKS_TO_DETERMINE_COMPILATION', 3);
 define('ROMPR_MIN_NOT_COMPILATION_THRESHOLD', 0.6);
@@ -436,6 +437,12 @@ const MOPIDY_COLLECTION_FOLDERS = [
 		[
 			'dir' => 'Subsonic/Albums',
 			'label' => 'Subsonic'
+		]
+	],
+	'bandcamp' => [
+		[
+			'dir' => 'bandcamp/Collection',
+			'label' => 'Your Bandcamp Collection'
 		]
 	]
 ];

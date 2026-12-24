@@ -2,6 +2,8 @@
 
 class commradioplugin {
 
+	private $audio_started = false;
+
 	public function __construct() {
 		$this->pagination = 50;
 		$this->searchterms = array('name', 'country', 'state', 'language', 'tag');
@@ -96,16 +98,16 @@ class commradioplugin {
 	public function get_country_list() {
 		$cache = new cache_handler([
 			'url' => 'https://'.$this->server.'/json/countries?hidebroken=true',
-			'cache' => 'commradio',
-			'return_value' => true
+			'cache' => 'commradio'
 		]);
-		$bits = $cache->get_cache_data();
-		$bits = json_decode($bits, true);
 		$retval = [];
-		if (is_array($bits)) {
-			foreach ($bits as $bit) {
-				if ($bit) {
-					$retval[] = $bit['name'];
+		if ($cache->get_cache_data(false)) {
+			$bits = json_decode($cache->get_data(), true);
+			if (is_array($bits)) {
+				foreach ($bits as $bit) {
+					if ($bit) {
+						$retval[] = $bit['name'];
+					}
 				}
 			}
 		}
@@ -116,13 +118,14 @@ class commradioplugin {
 		$cache = new cache_handler([
 			'url' => 'https://'.$this->server.'/json/languages?hidebroken=true',
 			'cache' => 'commradio',
-			'return_value' => true
 		]);
-		$bits = $cache->get_cache_data();
-		$bits = json_decode($bits, true);
 		$retval = [];
-		foreach ($bits as $bit) {
-			$retval[] = $bit['name'];
+
+		if ($cache->get_cache_data(false)) {
+			$bits = json_decode($cache->get_data(), true);
+			foreach ($bits as $bit) {
+				$retval[] = $bit['name'];
+			}
 		}
 		return $retval;
 	}
@@ -214,19 +217,19 @@ class commradioplugin {
 		uibits::directoryControlHeader('commradio_'.md5($this->url), $this->title);
 		$cache = new cache_handler([
 			'url' => 'https://'.$this->server.'/'.$this->url,
-			'cache' => 'commradio',
-			'return_value' => true
+			'cache' => 'commradio'
 		]);
-		$bits = $cache->get_cache_data();
-		$bits = json_decode($bits, true);
-		if ($this->url == 'json/countries') {
-			$map = 'bycountryexact/';
-		} else if ($this->url == 'json/languages') {
-			$map = 'bylanguageexact/';
-		} else {
-			$map = 'bytagexact/';
+		if ($cache->get_cache_data(false)) {
+			$bits = json_decode($cache->get_data(), true);
+			if ($this->url == 'json/countries') {
+				$map = 'bycountryexact/';
+			} else if ($this->url == 'json/languages') {
+				$map = 'bylanguageexact/';
+			} else {
+				$map = 'bytagexact/';
+			}
+			$this->makeSelector($bits, $map);
 		}
-		$this->makeSelector($bits, $map);
 	}
 
 	private function doSearch() {
@@ -241,13 +244,16 @@ class commradioplugin {
 		$url = $this->addBits($url);
 		$cache = new cache_handler([
 			'url' => $url,
-			'cache' => 'commradio',
-			'return_value' => true
+			'cache' => 'commradio'
 		]);
-		$stations = $cache->get_cache_data();
-		$stations = json_decode($stations, true);
-		foreach ($stations as $index => $station) {
-			$this->doStation($this->comm_radio_sanitise_station($station), md5($index.$url.$station['stationuuid']));
+		if ($cache->get_cache_data(false)) {
+			$stations = json_decode($cache->get_data(), true);
+			uibits::pre_radio();
+			foreach ($stations as $index => $station) {
+				$this->doStation($this->comm_radio_sanitise_station($station), md5($index.$url.$station['stationuuid']));
+			}
+			uibits::end_section();
+			uibits::post_radio();
 		}
 	}
 
@@ -268,24 +274,29 @@ class commradioplugin {
 		logger::log('COMMRADIO','Getting',$url);
 		$cache = new cache_handler([
 			'url' => $url,
-			'cache' => 'commradio',
-			'return_value' => true
+			'cache' => 'commradio'
 		]);
-		$stations = $cache->get_cache_data();
-		$stations = json_decode($stations, true);
-		$title = ($this->title) ? rawurldecode($this->title) : language::gettext('label_communityradio');
-		uibits::directoryControlHeader('commradio_'.md5($this->url), ucfirst($title));
-		print '<input type="hidden" value="'.rawurlencode($this->url).'" />';
-		print '<input type="hidden" value="'.rawurlencode($title).'" />';
-		$this->comm_radio_do_page_buttons($this->page, count($stations), $this->pagination);
-		for ($i = 0; $i < $this->pagination; $i++) {
-			$index = $this->page * $this->pagination + $i;
-			if ($index >= count($stations)) {
-				break;
+		if ($cache->get_cache_data(false)) {
+			$stations = json_decode($cache->get_data(), true);
+			$title = ($this->title) ? rawurldecode($this->title) : language::gettext('label_communityradio');
+			uibits::directoryControlHeader('commradio_'.md5($this->url), ucfirst($title));
+			print '<input type="hidden" value="'.rawurlencode($this->url).'" />';
+			print '<input type="hidden" value="'.rawurlencode($title).'" />';
+			$this->comm_radio_do_page_buttons($this->page, count($stations), $this->pagination);
+			for ($i = 0; $i < $this->pagination; $i++) {
+				$index = $this->page * $this->pagination + $i;
+				if ($index >= count($stations)) {
+					break;
+				}
+				$this->doStation($this->comm_radio_sanitise_station($stations[$index]), md5($index.$url.$stations[$index]['stationuuid']));
 			}
-			$this->doStation($this->comm_radio_sanitise_station($stations[$index]), md5($index.$url.$stations[$index]['stationuuid']));
+			if ($this->audio_started) {
+				$this->audio_started = false;
+				uibits::end_section();
+				uibits::post_radio();
+			}
+			$this->comm_radio_do_page_buttons($this->page, count($stations), $this->pagination);
 		}
-		$this->comm_radio_do_page_buttons($this->page, count($stations), $this->pagination);
 	}
 
 	private function doStation($station, $index) {
@@ -303,6 +314,11 @@ class commradioplugin {
 		$albumname = htmlspecialchars($station['name']).' '.'<i class="'.audioClass($station['codec']).' inline-icon fixed"></i>';
 		if (is_numeric($station['bitrate']))
 			$albumname .= ' ('.$station['bitrate'].' kbps)';
+
+		if (!$this->audio_started) {
+			$this->audio_started = true;
+			uibits::pre_radio();
+		}
 
 		print uibits::albumHeader(array(
 			'openable' => false,
@@ -326,6 +342,10 @@ class commradioplugin {
 					'URL' => $root.rawurlencode($val),
 					'text' => ucfirst($thing['name']).' ('.$thing['stationcount'].' stations)'
 				);
+				if ($this->audio_started) {
+					$this->audio_started = false;
+					uibits::post_radio();
+				}
 				uibits::printRadioDirectory($opts, true, 'commradio');
 			}
 		} else {

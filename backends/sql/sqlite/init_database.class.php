@@ -199,6 +199,7 @@ class init_database extends init_generic {
 			NextUpdate INTEGER DEFAULT 0,
 			WriteTags TINYINT(1) DEFAULT 0,
 			UpRetry INTEGER DEFAULT 0,
+			ErrorCode VARCHAR(255) DEFAULT NULL,
 			Category VARCHAR(255))", true))
 		{
 			logger::log("SQLITE", "  Podcasttable OK");
@@ -403,6 +404,16 @@ class init_database extends init_generic {
 		} else {
 			$err = $this->mysqlc->errorInfo()[2];
 			return array(false, "Error While Checking Alarms : ".$err);
+		}
+
+		if ($this->generic_sql_query("CREATE TABLE IF NOT EXISTS ModifiedGenres(
+			Albumindex INT UNSIGNED,
+			Genreindex INT UNSIGNED)", true))
+		{
+			logger::log("SQLITE", "  ModifiedGenres OK");
+		} else {
+			$err = $this->mysqlc->errorInfo()[2];
+			return array(false, "Error While Checking ModifiedGenres : ".$err);
 		}
 
 		//
@@ -928,6 +939,25 @@ class init_database extends init_generic {
 					logger::log("SQL", "Updating FROM Schema version 106 TO Schema version 107");
 					$this->generic_sql_query("ALTER TABLE Tracktable DROP COLUMN  LinkChecked", true);
 					$this->set_admin_value('SchemaVer', 107);
+					break;
+
+				case 107:
+					logger::log("SQL", "Updating FROM Schema version 107 TO Schema version 108");
+					$this->set_admin_value('SchemaVer', 108);
+					break;
+
+				case 108:
+					logger::log("SQL", "Updating FROM Schema version 108 TO Schema version 109");
+					$this->generic_sql_query("ALTER TABLE Podcasttable ADD ErrorCode VARCHAR(255) DEFAULT NULL", true);
+					$this->set_admin_value('SchemaVer', 109);
+					break;
+
+				case 109:
+					logger::log("SQL", "Updating FROM Schema version 109 TO Schema version 110");
+					$this->generic_sql_query("DROP TRIGGER track_delete_trigger", true);
+					$this->generic_sql_query("DROP TRIGGER track_update_trigger", true);
+					$this->create_update_triggers();
+					$this->set_admin_value('SchemaVer', 110);
 					break;
 
 			}

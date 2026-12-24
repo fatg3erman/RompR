@@ -161,6 +161,7 @@ var layoutProcessor = function() {
 		},
 
 		scrollCollectionTo: function(jq) {
+			debug.log("LAYOUT", 'Scrolling Collection to', jq);
 			$("#sources").romprScrollTo(jq);
 		},
 
@@ -190,21 +191,21 @@ var layoutProcessor = function() {
 			debug.mark("COLLECTION","Displaying New Insert");
 			debug.debug('COLLECTION', details);
 			if (details.isaudiobook > 0) {
-				var holder = '#audiobooks';
 				uiHelper.sourceControl('audiobooklist');
-				var artistmenu = '.openmenu[name="zartist'+details.artistindex+'"]';
-				var albummenu = '.openmenu[name="zalbum'+details.albumindex+'"]';
 			} else {
-				var holder = '#collection';
 				uiHelper.sourceControl('albumlist');
-				var artistmenu = '.openmenu[name="aartist'+details.artistindex+'"]';
-				var albummenu = '.openmenu[name="aalbum'+details.albumindex+'"]';
 			}
-			if ($(artistmenu).isClosed()) {
-				await $.proxy(clickRegistry.doMenu, $(artistmenu)).call();
+			if (details.artistindex) {
+				let artistmenu = '.openmenu[name="'+details.artistindex+'"]';
+				if ($(artistmenu).isClosed()) {
+					debug.log("COLLECTION", 'Opening Artist', details.artistindex, artistmenu);
+					await clickRegistry.doMenu.call($(artistmenu));
+				}
 			}
+			let albummenu = '.openmenu[name="'+details.albumindex+'"]';
 			if ($(albummenu).isClosed()) {
-				await $.proxy(clickRegistry.doMenu, $(albummenu)).call();
+				debug.log("COLLECTION", 'Opening Album', details.albumindex, albummenu);
+				await clickRegistry.doMenu.call($(albummenu));
 			}
 			layoutProcessor.scrollCollectionTo($(albummenu).parent());
 		},
@@ -275,6 +276,14 @@ var layoutProcessor = function() {
 
 		find_album_image: function(menuitem) {
 
+		},
+
+		smartRadioClass: function() {
+			return 'menuitem fullwidth';
+		},
+
+		smartRadioIcom: function() {
+			return '<img class="svg-square fixed" src="newimages/relations.png" />';
 		}
 	}
 }();

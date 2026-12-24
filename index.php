@@ -91,14 +91,6 @@ if (prefs::get_pref('collection_type') === null) {
 }
 prefs::$database = new init_database();
 
-// if (prefs::$database->test_error_handling() === false) {
-// 	logger::info('INIT', 'Got database error');
-// 	exit(0);
-// } else {
-// 	logger::info('INIT', 'Did NOT Got database error');
-// 	exit(0);
-// }
-
 list($result, $message) = prefs::$database->check_sql_tables();
 if ($result == false) {
 	sql_init_fail($message);
@@ -123,17 +115,12 @@ include ("includes/firstrun.php");
 // code, not the interface language.
 //
 
-if (!prefs::get_pref('country_userset')) {
-	logger::info('INIT', 'Country Code not sent by user');
-	$browser_country = language::get_browser_country();
-	$markets = spotify::get_markets();
-	if (in_array($browser_country, $markets)) {
-		logger::info('INIT', 'Browser gave us',$browser_country,'which is valid for Spotify');
-		prefs::set_pref(['lastfm_country_code' => $browser_country]);
-	} else {
-		logger::info('INIT', 'Browser gave us',$browser_country,'which is NOT valid for Spotify');
-	}
-}
+// if (!prefs::get_pref('country_userset')) {
+// 	logger::info('INIT', 'Country Code not sent by user');
+// 	$browser_country = language::get_browser_country();
+// 	prefs::set_pref(['lastfm_country_code' => $browser_country]);
+// 	logger::info('INIT', 'Browser gave us',$browser_country);
+// }
 
 logger::debug("INIT", $_SERVER['SCRIPT_FILENAME']);
 logger::debug("INIT", $_SERVER['PHP_SELF']);
@@ -208,9 +195,8 @@ logger::mark("CREATING PAGE", "******++++++======------******------======++++++*
 <link rel="shortcut icon" sizes="48x48" href="newimages/favicon-48.png" />
 <link rel="shortcut icon" sizes="32x32" href="newimages/favicon-32.png" />
 <link rel="shortcut icon" sizes="16x16" href="newimages/favicon-16.png" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0, user-scalable=no, viewport-fit=cover" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
-<meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="mobile-web-app-capable" content="yes" />
 <link rel="apple-touch-icon" sizes="72x72" href="newimages/favicon-72.png" />
 <link rel="apple-touch-icon" sizes="76x76" href="newimages/favicon-76.png" />
@@ -263,7 +249,6 @@ $scripts = array(
 	"ui/nowplaying.js",
 	"ui/infobar2.js",
 	"ui/coverscraper.js",
-	// "ui/favefinder.js",
 	"ui/podcasts.js",
 	"browser/info.js",
 	"snapcast/snapcast.js",

@@ -16,6 +16,81 @@ class player extends base_mpd_player {
 		'genre' => 'genre'
 	];
 
+	public function parse_list_output($command, &$dirs, $domains) {
+		// Generator Function for parsing MPD output for 'list...info', 'search ...' etc type commands
+		// Returns MPD_FILE_MODEL
+
+		logger::log("MOPIDY", "MPD Parse",$command);
+
+		$success = $this->send_command($command);
+		$filedata = MPD_FILE_MODEL;
+		$parts = [true, true];
+		if (is_array($domains) && count($domains) == 0) {
+			$domains = false;
+		}
+
+		while($this->is_connected() && !feof($this->connection) && $parts[0] !== false) {
+			$parts = $this->getline();
+			switch ($parts[0]) {
+				case "directory":
+					$dirs[] = trim($parts[1]);
+					break;
+
+				case "Last-Modified":
+					if ($filedata['file'] != null) {
+						$filedata[$parts[0]] = $parts[1];
+					}
+					break;
+
+				case 'file':
+					if ($filedata['file'] !== null) {
+						$filedata['domain'] = getDomain($filedata['file']);
+						if ($domains === false || in_array($filedata['domain'] ,$domains)) {
+							if ($this->sanitize_data($filedata)) {
+								yield $filedata;
+							}
+						}
+					}
+					$filedata = MPD_FILE_MODEL;
+					$filedata[$parts[0]] = $parts[1];
+					break;
+
+				case 'playlist':
+					break;
+
+				case 'X-AlbumUri':
+				case 'Title':
+				case 'Album':
+				case 'Comment':
+					$filedata[$parts[0]] = $parts[1];
+					break;
+
+				default:
+					if (!is_bool($parts[0])) {
+						if (in_array($parts[0], MPD_ARRAY_PARAMS)) {
+							// MPD now sends the same key multiple times instead of using a ';'
+							if (!is_array($filedata[$parts[0]]))
+								$filedata[$parts[0]] = [];
+
+							$filedata[$parts[0]] = array_merge($filedata[$parts[0]], explode(';',$parts[1]));
+						} else {
+							$filedata[$parts[0]] = explode(';',$parts[1])[0];
+						}
+					}
+					break;
+			}
+		}
+
+		if ($filedata['file'] !== null) {
+			$filedata['domain'] = getDomain($filedata['file']);
+			if ($domains === false || in_array($filedata['domain'], $domains)) {
+				if ($this->sanitize_data($filedata)) {
+					yield $filedata;
+				}
+			}
+		}
+	}
+
 	public function check_track_load_command($uri) {
 		return 'add';
 	}
@@ -46,7 +121,6 @@ class player extends base_mpd_player {
 		logger::mark('MOPIDY', 'Collection Folders Are Now', print_r($dirs, true));
 		while (count($dirs) > 0) {
 			$dir = array_shift($dirs);
-			logger::log('MOPIDY', 'Scanning', $dir);
 			fwrite($this->monitor, "\n<b>".language::gettext('label_scanningf', array($dir))."</b><br />".language::gettext('label_fremaining', array(count($dirs)))."\n");
 			foreach ($this->parse_list_output('lsinfo "'.format_for_mpd($dir).'"', $dirs, false) as $filedata) {
 				yield $filedata;
@@ -99,7 +173,7 @@ class player extends base_mpd_player {
 		$domains = array_map(function($a) {return $a.':'; }, $domains);
 		logger::debug('MOPIDY', 'Search Backends are',$domains);
 		foreach ($terms as $term => $value) {
-			$search[self::SPECIFIC_SEARCH_TERMS[$term]] = $value;
+			$search[self::SPECIFIC_SEARCH_TERMS[$term]] = array_map('trim', $value);
 		}
 		logger::log('MOPIDY', 'Search Params are',$search);
 		$result = $this->mopidy_http_request(
@@ -129,12 +203,14 @@ class player extends base_mpd_player {
 			return;
 		}
 
+		// logger::log('MOPIDY', print_r($json, true));
+
 		foreach ($json['result'] as $uri_search) {
 			$domain = getDomain($uri_search['uri']);
 			if (array_key_exists('tracks', $uri_search)) {
 				foreach ($uri_search['tracks'] as $track) {
 					$filedata = $this->parse_mopidy_track($track, $domain);
-					if ($this->sanitize_data($filedata)) {
+					if ($filedata !== null && $this->sanitize_data($filedata)) {
 						yield $filedata;
 					}
 				}
@@ -225,10 +301,14 @@ class player extends base_mpd_player {
 			if (count($amb) > 0)
 				$filedata['MUSICBRAINZ_ARTISTID'] = $amb;
 		}
-		// Album, X-AlbumUri, AlbumArtist, MUSICBRAINZ_ALBUMID, and MUSICBrAINZ_ALBUMARTISTID
 		if (array_key_exists('album', $track)) {
-			if (array_key_exists('name', $track['album']) && $track['album']['name'])
-				$filedata['Album'] = $track['album']['name'];
+			if (array_key_exists('name', $track['album']))
+				if ($track['album']['name']) {
+					$filedata['Album'] = $track['album']['name'];
+				} else {
+					logger::log("MOPIDY", "Ignoring album with no name");
+					return null;
+				}
 			if (array_key_exists('uri', $track['album']) && $track['album']['uri'])
 				$filedata['X-AlbumUri'] = $track['album']['uri'];
 			if (array_key_exists('date', $track['album']) && $track['album']['date'] && $track['album']['date'] != '0000')
@@ -331,13 +411,13 @@ class player extends base_mpd_player {
 		$filedata['domain'] = $domain;
 		// Title
 		$filedata['Title'] = 'Album: '.$track['name'];
-		// Artist and MUSICBRAINZ_ARTISTID
-		// We don't set AlbumArtist for albums, that's consistent with what Mopidy-MPD does
 		if (array_key_exists('artists', $track)) {
 			list($artists, $amb) = $this->parse_mopidy_artists($track['artists']);
 			if (count($artists) > 0)
 				$filedata['Artist'] = $artists;
+				$filedata['AlbumArtist'] = $artists;
 			if (count($amb) > 0)
+				$filedata['MUSICBRAINZ_ARTISTID'] = $amb[0];
 				$filedata['MUSICBRAINZ_ALBUMARTISTID'] = $amb[0];
 		}
 		// Album
@@ -389,7 +469,11 @@ class player extends base_mpd_player {
 				break;
 
 			case "spotify":
+			case "bandcamp":
 				$filedata['folder'] = $filedata['X-AlbumUri'];
+				if ($filedata['Disc'] == null) {
+					$filedata['Disc'] = 0;
+				}
 				break;
 
 			case "internetarchive":

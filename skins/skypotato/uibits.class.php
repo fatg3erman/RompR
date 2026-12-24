@@ -14,7 +14,7 @@ class uibits extends ui_elements {
 	public static function albumHeader($obj) {
 		$obj = array_merge(self::DEFAULT_ALBUM_PARAMS, $obj);
 
-		$h = '<div class="collectionitem fixed selecotron clearfix">';
+		$h = '<div class="collectionitem fixed selecotron">';
 
 		// In this skin, no albumheaders are playable except for radio channels, so anything with a
 		// streamuri is not openable and anything without one is openable
@@ -77,7 +77,7 @@ class uibits extends ui_elements {
 			'label_text' => $artist
 		]);
 		if ($playall) {
-			$html .= '<div class="textcentre clickalbum playable fullwidth noselect" name="'.$why.'artist'.$who.'">'.language::gettext('label_play_all').'</div>';
+			$html .= '<div class="textcentre clickalbum playable fullwidth noselect" name="'.$why.$what.$who.'">'.language::gettext('label_play_all').'</div>';
 		}
 		return $html;
 	}
@@ -128,6 +128,12 @@ class uibits extends ui_elements {
 
 	public static function albumSizer() {
 		print '<div class="sizer"></div>';
+	}
+
+	public static function end_section() {
+		for ($i = 0; $i < 4; $i++) {
+			print '<div class="collectionitem collection_spacer"></div>';
+		}
 	}
 
 }

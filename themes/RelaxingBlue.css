@@ -10,6 +10,10 @@
     --progress-bg-colour: rgba(0,0,0,0);
 
     --document-bg-colour: unset;
+    /* We need a background colour on body when we load the page or apple will
+    render the titlebar in the wrong colour and put a stupid gradient over the page.
+    This varibale will be unset on page load. */
+    --apple-are-twats-colour: #021728;
     --document-bg-image: linear-gradient(#021728, #14253C);
 
 
@@ -57,6 +61,7 @@
     --configtitle-bg-colour: rgba(0,200,255,0.15);
     --configtitle-bg-image: none;
     --configtitle-border-bottom: none;
+    --error-colour: red;
 
     --infopane-border-top: none;
     --infopane-bg-colour: unset;

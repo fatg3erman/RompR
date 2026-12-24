@@ -11,6 +11,7 @@
 
     --document-bg-colour: unset;
     --document-bg-image: url('themes/silver1.jpg');
+    --apple-are-twats-colour: rgba(201, 201, 201, 0.99);
 
 
 
@@ -62,6 +63,7 @@
     --infopane-bg-colour: white;
     --infopane-bg-image: none;
     --infopane-text-colour: unset;
+    --error-colour: red;
 
     --infopane-header-bg-colour: unset;
     --infopane-header-bg-image: none;

@@ -6,12 +6,19 @@ class image_archiver extends database {
 				Uri,
 				Image,
 				Albumname,
-				Domain
+				Domain,
+				useTrackIms,
+				Artistname
 			FROM Tracktable
 			JOIN Albumtable USING (Albumindex)
-			WHERE Domain = "local" AND Uri IS NOT NULL
-			GROUP BY Albumindex', false, PDO::FETCH_OBJ);
+			JOIN Artisttable ON (Albumtable.AlbumArtistindex = Artisttable.Artistindex)
+			WHERE Domain = "local"
+			AND Uri IS NOT NULL
+			AND Hidden = 0
+			GROUP BY Albumindex
+			ORDER BY Artistname, Albumname', false, PDO::FETCH_OBJ);
 
 	}
 }
 ?>
+

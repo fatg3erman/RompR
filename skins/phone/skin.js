@@ -1,10 +1,32 @@
 jQuery.fn.menuReveal = async function() {
 	var self = $(this);
+
+	debug.mark("MENUREVEAL", self);
+
 	if (self.hasClass('toggledown') || self.hasClass('search_result_box')) {
 		await self.slideToggle('fast').promise();
 	} else {
 		self.findParentScroller().saveScrollPos();
-		self.siblings().addClass('menu-covered');
+		if (self.prev().hasClass('collectionitem')) {
+			self.prev().siblings().addClass('menu-covered');
+			self.prev().addClass('menu-covered');
+			self.removeClass('menu-covered');
+		} else {
+			self.siblings().addClass('menu-covered');
+		}
+		if (self.parent().prev().hasClass('configtitle')) {
+			self.parent().prev().addClass('menu-covered');
+		}
+		if (self.parent().hasClass('another_holder_div')) {
+			self.parent().siblings('.configtitle').addClass('menu-covered');
+			self.parent().siblings('.backmenu').addClass('menu-covered');
+		}
+		if (self.parent().prev().is('#fothergill')) {
+			self.parent().prev().addClass('menu-covered');
+		}
+		if (self.parent().prev().is('#mingus')) {
+			self.parent().prev().addClass('menu-covered');
+		}
 		if (self.parent().hasClass('search_result_box')) {
 			self.parent().siblings('.search_result_box').addClass('menu-covered');
 		}
@@ -27,10 +49,31 @@ jQuery.fn.makeTimerSpan = function() {
 
 jQuery.fn.menuHide = async function() {
 	var self = $(this);
+
+	debug.mark("MENUHIDE", self);
+
 	if (self.hasClass('toggledown') || self.hasClass('search_result_box')) {
 		await self.slideToggle('fast').promise();
 	} else {
-		self.siblings().removeClass('menu-covered');
+		if (self.prev().hasClass('collectionitem')) {
+			self.prev().removeClass('menu-covered');
+			self.prev().siblings().removeClass('menu-covered');
+		} else {
+			self.siblings().removeClass('menu-covered');
+		}
+		if (self.parent().prev().hasClass('configtitle')) {
+			self.parent().prev().removeClass('menu-covered');
+		}
+		if (self.parent().hasClass('another_holder_div')) {
+			self.parent().siblings('.configtitle').removeClass('menu-covered');
+			self.parent().siblings('.backmenu').removeClass('menu-covered');
+		}
+		if (self.parent().prev().is('#fothergill')) {
+			self.parent().prev().removeClass('menu-covered');
+		}
+		if (self.parent().prev().is('#mingus')) {
+			self.parent().prev().removeClass('menu-covered');
+		}
 		if (self.parent().hasClass('search_result_box')) {
 			self.parent().siblings('.search_result_box').removeClass('menu-covered');
 		}
@@ -58,12 +101,16 @@ jQuery.fn.isOpen = function() {
 
 jQuery.fn.isClosed = function() {
 	if (this.hasClass('icon-toggle-open')) {
+		debug.log('isClosed', 'icon-toggle-open');
 		return false;
 	} else if (this.hasClass('icon-toggle-closed')) {
+		debug.log('isClosed', 'icon-toggle-closed');
 		return true;
 	} else if (this.hasClass('backmenu') || $('#'+this.attr('name')).is(':visible')) {
+		debug.log('isClosed', 'third option');
 		return false;
 	} else {
+		debug.log('isClosed', 'Yes it closed');
 		return true;
 	}
 }
@@ -110,6 +157,32 @@ jQuery.fn.restoreScrollPos = function() {
 	$('#popupmenu').remove();
 }
 
+jQuery.fn.appendDummySpacers = function() {
+	return this.each(function() {
+		var lastitem = $(this).children('.collectionitem').last()
+		if (!lastitem.hasClass('collection_spacer')) {
+			for (var i = 0; i < 4; i++) {
+				$('<div>',  {class: "collectionitem collection_spacer"}).insertAfter(lastitem);
+			}
+		}
+		// Think this is for Albums By Artist mode, also for radio station browsers
+		// $(this).find('.configtitle').insertDummySpacers();
+	});
+}
+
+// Insert empty collectionitem divs before the one we're opening to prevent the
+// previous ones from expanding.
+
+jQuery.fn.insertDummySpacers = function() {
+	return this.each(function() {
+		if (!$(this).prev().hasClass('collection_spacer')) {
+			for (var i = 0; i < 4; i++) {
+				$('<div>',  {class: "collectionitem collection_spacer"}).insertBefore($(this));
+			}
+		}
+	});
+}
+
 jQuery.fn.makeTagMenu = function(options) {
 	var settings = $.extend({
 		textboxname: "",
@@ -130,8 +203,13 @@ jQuery.fn.makeTagMenu = function(options) {
 		if (settings.labelhtml != '') {
 			$(this).append(settings.labelhtml);
 		}
-		var holder = $('<div>', { class: "expand dropdown-menu-holder"}).appendTo($(this));
-		var dropbutton = $('<i>', { class: 'fixed phone-dropdown-button'}).appendTo($(this));
+		if ($(this).hasClass('diddlypiddly')) {
+			var holder = $('<div>', { class: "expand"}).appendTo($(this));
+			tbc += ' combobox-entry'
+		} else {
+			var holder = $('<div>', { class: "expand dropdown-menu-holder"}).appendTo($(this));
+			var dropbutton = $('<i>', { class: 'fixed phone-dropdown-button'}).appendTo($(this));
+		}
 		var textbox = $('<input>', { type: "text", autocomplete: 'off', class: tbc, name: settings.textboxname, placeholder: unescapeHtml(settings.placeholder) }).appendTo(holder);
 		var dropbox = $('<div>', {class: "drop-box tagmenu dropshadow fullwidth"}).insertAfter($(this));
 		var menucontents = $('<div>', {class: "tagmenu-contents"}).appendTo(dropbox);
@@ -146,30 +224,67 @@ jQuery.fn.makeTagMenu = function(options) {
 			}
 		}
 
-		dropbutton.on(prefs.click_event, function(ev) {
-			ev.preventDefault();
-			ev.stopPropagation();
-			if (dropbox.is(':visible')) {
-				dropbox.slideToggle('fast');
-			} else {
-				var data = settings.populatefunction(function(data) {
-					menucontents.empty();
-					for (var i in data) {
-						var d = $('<div>', {class: "backhi"}).appendTo(menucontents);
-						d.html(data[i]);
-						d.on(prefs.click_event, function() {
-							var cv = textbox.val();
-							if (cv != "") {
-								cv += ",";
+		if ($(this).hasClass('diddlypiddly')) {
+			textbox.on(prefs.click_event, function(ev) {
+				ev.preventDefault();
+				ev.stopPropagation();
+				var position = getPosition(ev);
+				// This function relies on the fact that the size of the background image
+				// that provides the icon we want to click on is 50% of the height of the element,
+				// as defined in the icon theme css
+				var elemright = textbox.width() + textbox.offset().left;
+				var elh = textbox.height()/2+2;
+				if (position.x > elemright - elh) {
+					if (dropbox.is(':visible')) {
+						dropbox.slideToggle('fast');
+					} else {
+						var data = settings.populatefunction(function(data) {
+							menucontents.empty();
+							for (var i in data) {
+								var d = $('<div>', {class: "backhi"}).appendTo(menucontents);
+								d.html(data[i]);
+								d.on(prefs.click_event, function() {
+									var cv = textbox.val();
+									if (cv != "") {
+										cv += ",";
+									}
+									cv += $(this).html();
+									textbox.val(cv);
+								});
 							}
-							cv += $(this).html();
-							textbox.val(cv);
+							dropbox.slideToggle('fast', function() {
+								dropbox.mCustomScrollbar("update");
+							});
 						});
 					}
+				}
+			});
+		} else {
+			dropbutton.on(prefs.click_event, function(ev) {
+				ev.preventDefault();
+				ev.stopPropagation();
+				if (dropbox.is(':visible')) {
 					dropbox.slideToggle('fast');
-				});
-			}
-		});
+				} else {
+					var data = settings.populatefunction(function(data) {
+						menucontents.empty();
+						for (var i in data) {
+							var d = $('<div>', {class: "backhi"}).appendTo(menucontents);
+							d.html(data[i]);
+							d.on(prefs.click_event, function() {
+								var cv = textbox.val();
+								if (cv != "") {
+									cv += ",";
+								}
+								cv += $(this).html();
+								textbox.val(cv);
+							});
+						}
+						dropbox.slideToggle('fast');
+					});
+				}
+			});
+		}
 	});
 }
 
@@ -177,48 +292,91 @@ jQuery.fn.fanoogleMenus = function() {
 	return this;
 }
 
+jQuery.fn.removeArtistBanner = function() {
+	return this.each(function() {
+		var me = $(this);
+		while (me.next().hasClass('collection_spacer')) {
+			me.next().remove();
+		}
+		me.remove();
+	});
+}
+
 jQuery.fn.removeCollectionDropdown = function() {
 	this.each(function() {
-		var self = $(this);
-		if (!self.hasClass('configtitle')) {
-			self.findParentScroller().restoreScrollPos();
+		var me = $(this);
+		debug.mark("RCD", me);
+		if (me.hasClass('configtitle')) {
+			me.removeArtistBanner();
+		} else {
+			me.menuHide();
 		}
-		self.siblings().removeClass('menu-covered');
-		self.clearOut().remove();
 	});
 }
 
 jQuery.fn.removeCollectionItem = function() {
 	this.each(function() {
-		// $(this).siblings().removeClass('menu-covered');
-		$(this).clearOut().remove();
+		if ($(this).attr('name').match(/album/)) {
+			var self = $(this).parent();
+		} else {
+			var self = $(this);
+		}
+		self.clearOut().remove();
 	});
 }
 
 jQuery.fn.insertAlbumAfter = function(albumindex, html, tracklist) {
-	// Somewhat easy in the phone skin - if the dropdown (#albumindex)
-	// exists then it must be open. And it doesn't matter if we insert the
-	// album before or after the dropdown as it gets removed when we close it
 	return this.each(function() {
 		var me = $(this);
-		var is_covered = $('.openmenu[name="'+albumindex+'"]').hasClass('menu-covered');
-		$('.openmenu[name="'+albumindex+'"]').removeCollectionItem();
-		$('#'+albumindex).html(tracklist).updateTracklist().scootTheAlbums().makeTimerSpan();
-		$(html).insertAfter(me).scootTheAlbums();
+		var is_covered = $('.openmenu[name="'+albumindex+'"]').not('.backmenu').parent().hasClass('menu-covered');
+		$('.openmenu[name="'+albumindex+'"]').not('.backmenu').removeCollectionItem();
+		$('#'+albumindex).html(tracklist).updateTracklist().scootTheAlbums();
+		$(html).insertAfter(me.parent()).scootTheAlbums();
 		if (is_covered)
-			$('.openmenu[name="'+albumindex+'"]').not('.backmenu').addClass('menu-covered');
+			$('.openmenu[name="'+albumindex+'"]').not('.backmenu').parent().addClass('menu-covered');
 	});
 };
+
+jQuery.fn.insertAfterArtist = function(albumindex, html, tracklist) {
+	return this.each(function() {
+		var me = $(this);
+		var is_covered = $('.openmenu[name="'+albumindex+'"]').not('.backmenu').parent().hasClass('menu-covered');
+		$('.openmenu[name="'+albumindex+'"]').not('.backmenu').removeCollectionItem();
+		$('#'+albumindex).html(tracklist).updateTracklist().scootTheAlbums();
+		$(html).insertAfter(me).scootTheAlbums();
+		if (is_covered)
+			$('.openmenu[name="'+albumindex+'"]').not('.backmenu').parent().addClass('menu-covered');
+	});
+}
 
 jQuery.fn.insertAlbumAtStart = function(albumindex, html, tracklist) {
 	return this.each(function() {
 		var me = $(this);
-		var is_covered = $('.openmenu[name="'+albumindex+'"]').hasClass('menu-covered');
-		$('.openmenu[name="'+albumindex+'"]').removeCollectionItem();
+		var is_covered = $('.openmenu[name="'+albumindex+'"]').not('.backmenu').parent().hasClass('menu-covered');
+		$('.openmenu[name="'+albumindex+'"]').not('.backmenu').removeCollectionItem();
 		$('#'+albumindex).html(tracklist).updateTracklist().scootTheAlbums();
-		$(html).insertAfter(me.children('.textcentre.clickalbum.playable')).scootTheAlbums().makeTimerSpan();
+		if (me.find('.another_holder_div').length > 0) {
+			$(html).prependTo(me.find('.another_holder_div')).scootTheAlbums();
+		} else if (me.find('.bumfinger').length > 0) {
+			$(html).insertAfter(me.find('.bumfinger').last()).scootTheAlbums();
+		} else {
+			$(html).prependTo(me).scootTheAlbums();
+		}
 		if (is_covered)
-			$('.openmenu[name="'+albumindex+'"]').not('.backmenu').addClass('menu-covered');
+			$('.openmenu[name="'+albumindex+'"]').not('.backmenu').parent().addClass('menu-covered');
+	});
+}
+
+jQuery.fn.insertArtistAtStart = function(html) {
+	return this.each(function() {
+		var me = $(this);
+		if (me.find('.another_holder_div').length > 0) {
+			$(html).prependTo(me.find('.another_holder_div')).scootTheAlbums();
+		} else if (me.find('.clickalbum').length > 0) {
+			$(html).insertAfter(me.find('.clickalbum').last());
+		} else {
+			$(html).prependTo(me);
+		}
 	});
 }
 
@@ -371,7 +529,12 @@ var layoutProcessor = function() {
 			) {
 				c += ' removeable';
 			}
-			return $('<div>', {id: name, class: c}).insertAfter(element);
+			let el = $('<div>', {id: name, class: c});
+			if (element.hasClass('directory')) {
+				return el.insertAfter(element);
+			} else {
+				return el.insertAfter(element.parent());
+			}
 		},
 
 		initialise: function() {
@@ -431,6 +594,33 @@ var layoutProcessor = function() {
 
 		makeDropHolder: function(name, d, dontsteal, withscroll, wide) {
 			return $('<div>', {class: 'top_drop_menu widemenu rightmenu dropshadow autohide notonclick', 'id': name}).appendTo($('#sourcescontrols'));
+		},
+
+		setupPersonalRadio: function() {
+			$('#pluginplaylistholder').find('.playable.smartradio.collectionitem').each(function() {
+				let d = $(this).children('div.svg-square');
+				let i = $('<img>', {class: d.attr('class')}).removeClass('svg-square').addClass('jalopy').attr('src', 'newimages/transparent_big.png').insertBefore(d);
+				d.detach();
+				$(this).find('img.svg-square').removeClass('svg-square').addClass('jalopy');
+			});
+			$('#pluginplaylistholder').find('.menuitem.fullwidth').each(function() {
+				$(this).removeClass('fullwidth').addClass("containerbox smartradio collectionitem diddlypiddly");
+				let d = $(this).find('.svg-square').not('img');
+				let i = $('<img>', {class: d.attr('class')}).removeClass('svg-square').addClass('jalopy').attr('src', 'newimages/transparent_big.png').insertBefore(d);
+				d.detach();
+				$(this).find('img.svg-square').removeClass('svg-square').addClass('jalopy');
+			});
+
+			$('#pluginplaylistholder .helpfulholder').appendDummySpacers();
+			$('#pluginplaylistholder .fullwidth').not('.tagmenu').insertDummySpacers();
+		},
+
+		smartRadioClass: function() {
+			return 'menuitem containerbox smartradio collectionitem';
+		},
+
+		smartRadioIcom: function() {
+			return '<img class="fixed jalopy" src="newimages/relations.png" />';
 		}
 
 	}

@@ -134,10 +134,12 @@ create_body_tag('phone');
 		'label' => 'button_internet_radio',
 		'icon_size' => 'smallicon'
 	]);
+	print '<div class="containerbox wrap">';
 	$sp = glob("streamplugins/*.php");
 	foreach($sp as $p) {
 		include($p);
 	}
+	print "</div>";
 	?>
 </div>
 
@@ -176,7 +178,7 @@ create_body_tag('phone');
 
 <div id="pluginplaylistholder" class="scroller mainpane invisible pright">
 	<?php
-	uibits::pluginplaylists_base([]);
+	uibits::pluginplaylists_base(['class' => 'helpfulholder noselection containerbox wrap']);
 	?>
 </div>
 

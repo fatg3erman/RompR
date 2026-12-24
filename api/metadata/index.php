@@ -35,21 +35,22 @@ foreach($params as $p) {
 
 		// Things that return information about modified items
 		case 'set':
-		// case 'seturi':
-		// case "add":
-		case 'inc':
 		case 'remove':
-		case 'cleanup':
 		case 'amendalbum':
 		case 'deletealbum':
 		case 'setasaudiobook':
-		case 'usetrackimages':
 		case 'delete':
 		case 'deletewl':
 		case 'deleteid':
 		case 'resetresume':
 		case 'addalbumtocollection':
 		case 'findandset':
+		case 'cleanup':
+			prefs::$database->genre_remove_bits();
+			//fall through
+
+		case 'usetrackimages':
+		case 'inc':
 			prefs::$database->create_foundtracks();
 			prefs::$database->{$p['action']}($p);
 			prefs::$database->prepare_returninfo();

@@ -95,7 +95,8 @@ var clickRegistry = function() {
 				clickedElement: null,
 				scoot: true,
 				uri: false,
-				data: {}
+				data: {},
+				onerror: null
 			};
 			opts = $.extend(opts, params);
 			var menutoopen = opts.target.prop('id');
@@ -139,13 +140,18 @@ var clickRegistry = function() {
 				debug.trace('DOMENU', 'Loading from', opts.uri);
 				try {
 					var response = await fetch(request);
+					var html = await response.text();
 					if (response.ok) {
-						var html = await response.text();
 						opts.target.html(html);
 						html = null;
 						opts.target.removeClass('notfilled');
 					} else {
-						throw new Error(response.statusText);
+						debug.log('DOMENU', 'Error', response, html);
+						if (opts.onerror) {
+							opts.onerror(html);
+						} else {
+							throw new Error(response.statusText);
+						}
 					}
 				} catch (err) {
 					infobar.error(language.gettext('label_general_error')+'<br />'+err.message);

@@ -10,6 +10,7 @@
     --progress-bg-colour: rgba(0,0,0,0);
 
     --document-bg-colour: #e8ebf0;;
+    --apple-are-twats-colour: #e8ebf0;;
     --document-bg-image: none;
     /* Used for artistchooser, general th rows in masonified tables, various
     boxes that need to be separated from the background, backmenu, drop-box,
@@ -86,6 +87,7 @@
     --text-entry-bg-colour: white;
     --text-entry-hover-bg-colour: white;
     --text-entry-active-bg-colour: white;
+    --error-colour: red;
 
     --select-text-colour: var(--text-colour);
     --select-bg-colour: var(--text-entry-bg-colour);

@@ -305,6 +305,8 @@ var browser = function() {
 			var iw = main_pane.width();
 			if (prefs.hidebrowser || iw == 0) { return }
 
+			debug.mark('BROWSER', 'Repointing', panel);
+
 			uiHelper.updateInfopaneScrollbars();
 
 			if (iw > 1280) {

@@ -240,10 +240,11 @@ input[type=text],input[type="number"] {
 	margin-top:4px;
 }
 
-#plmode {
+#plmoder {
 	font-size:8pt;
 	height:22px;
 	line-height:22px;
+   text-align: right;
 }
 
 .album-play-controls {
@@ -465,6 +466,10 @@ button.spinable.icon-spin6 {
 
 .indent {
 	margin-left:12px;
+}
+
+.indent.dirmenu {
+	margin-left: 20px;
 }
 
 .buttonchange {
@@ -776,6 +781,7 @@ div.playable.smartradio.collectionitem {
 	background-color: var(--album2-colour);
 	background-clip: padding-box;
 	padding: 4px;
+	flex-direction: column;
 }
 
 div.collectionpanel>div.configtitle>div.textcentre {
@@ -785,6 +791,10 @@ div.collectionpanel>div.configtitle>div.textcentre {
 div.collectionpanel>div.configtitle[id^="bartist"] {
 	margin-top: 6px !important;
 	margin-bottom: 2px !important;
+}
+
+.diddlypiddly {
+	flex-direction: column;
 }
 
 div.configtitle.search-section>div.textcentre {
@@ -920,6 +930,11 @@ div.helpfulalbum>div.tagh.albumthing {
 	height:100%;
 }
 
+.smartradio .jalopy {
+	width: 60% !important;
+	margin-bottom: 1.5em;
+}
+
 /*
 =====================================================================
 =
@@ -927,6 +942,10 @@ div.helpfulalbum>div.tagh.albumthing {
 =
 =====================================================================
 */
+
+div.smartradio.collectionitem {
+	text-align: center;
+}
 
 .invisible {
 	display:none;

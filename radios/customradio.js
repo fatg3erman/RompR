@@ -177,15 +177,20 @@ var customRadioManager = function() {
 		var self = this;
 		var my_id = rule_counter;
 		rule_counter++;
+		playbutton = null;
 
-		var holder = $('<div>', {class: 'menuitem fullwidth'}).appendTo('#pluginplaylists');
-		var title = $('<div>', {class: "containerbox vertical-centre"}).appendTo(holder);
-		title.append('<div class="svg-square fixed icon-wifi"></div>');
+		var holder = $('<div>', {class: layoutProcessor.smartRadioClass()}).appendTo('#pluginplaylists');
+		var title = $('<div>', {class: "containerbox vertical-centre diddlypiddly"}).appendTo(holder);
+		title.append(layoutProcessor.smartRadioIcom());
 		title.append('<div class="expand drop-box-holder">'+params.name+'</div>');
-		var editbutton = $('<button>', {class: 'fixed alignmid'}).html(language.gettext('label_edit')).appendTo(title);
-		var playbutton = $('<button>', {class: 'fixed alignmid'}).html(language.gettext('button_playradio')).appendTo(title);
+		bh = $('<div>', {class: 'fixed alignmid'}).appendTo(title);
+		var editbutton = $('<button>', {class: 'fixed alignmid'}).html(language.gettext('label_edit')).appendTo(bh);
+		// if (params.rules[0]['db_key'] != 'Nothing') {
+		var playbutton = $('<button>', {class: 'fixed alignmid'}).html(language.gettext('button_playradio')).appendTo(bh);
+		// }
 
-		var dropdown = $('<div>', {class: 'invisible indent'}).appendTo(holder);
+		// var dropdown = $('<div>', {class: 'invisible indent'}).appendTo(holder);
+		var dropdown = $('<div>', {class: 'invisible indent fullwidth smart-options'}).insertAfter(holder);
 
 		var combine_div = $('<div>', {class: 'containerbox vertical-centre'}).appendTo(dropdown);
 		combine_div.append($('<div>', {class: 'fixed', style: 'margin-right: 1em'}).html(language.gettext('label_ruleoptions')));
@@ -236,7 +241,9 @@ var customRadioManager = function() {
 				delete_button.on(prefs.click_event, self.delete);
 			}
 			save_button.on(prefs.click_event, self.save);
-			playbutton.on(prefs.click_event, self.play);
+			if (playbutton) {
+				playbutton.on(prefs.click_event, self.play);
+			}
 			editbutton.on(prefs.click_event, self.edit);
 		}
 
@@ -252,7 +259,18 @@ var customRadioManager = function() {
 		}
 
 		this.edit = function() {
-			dropdown.slideToggle('fast');
+			dropdown.toggle();
+			if (holder.hasClass('highlighted')) {
+				holder.removeClass('highlighted');
+				for (var i = 0; i < 5; i++) {
+					dropdown.prev().remove();
+				}
+			} else {
+				holder.addClass('highlighted');
+				for (var i = 0; i < 5; i++) {
+					$('<div>', {class: 'collectionitem collection_spacer'}).insertBefore(dropdown);
+				}
+			}
 		}
 
 		this.save_to_backend = async function(callback, name) {
@@ -315,6 +333,7 @@ var customRadioManager = function() {
 		this.remove = function() {
 			rules = new Array();
 			holder.remove();
+			dropdown.remove();
 		}
 
 		this.delete = function() {
@@ -382,6 +401,9 @@ var customRadioManager = function() {
 			for (let s of stations) {
 				s.remove();
 			}
+			while ($('#pluginplaylists').children().last().hasClass('collection_spacer')) {
+				$('#pluginplaylists').children().last().remove();
+			}
 			stations = new Array();
 			var found_default = false;
 			for (let station of sd) {
@@ -397,6 +419,9 @@ var customRadioManager = function() {
 				var s = new custom_radio_station(params);
 				s.initialise();
 				stations.push(s);
+			}
+			for (var i = 0; i < 5; i++) {
+				$('<div>', {class: 'collectionitem collection_spacer'}).insertAfter($('.smart-options').last());
 			}
 		}
 

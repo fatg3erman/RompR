@@ -44,11 +44,11 @@ class sortby_artist extends sortby_base {
 			foreach(prefs::get_pref('nosortprefixes') AS $p) {
 				$phpisshitsometimes = strlen($p)+2;
 				$qstring .= "WHEN a.Artistname LIKE '".$p.
-					" %' THEN SUBSTR(a.Artistname,".$phpisshitsometimes.") ";
+					" %' THEN LOWER(SUBSTR(a.Artistname,".$phpisshitsometimes.")) ";
 			}
-			$qstring .= "ELSE a.Artistname END)";
+			$qstring .= "ELSE LOWER(a.Artistname) END)";
 		} else {
-			$qstring .= "a.Artistname";
+			$qstring .= "LOWER(a.Artistname)";
 		}
 		$result = prefs::$database->generic_sql_query($qstring, false, PDO::FETCH_ASSOC);
 		foreach ($result as $artist) {
@@ -120,9 +120,11 @@ class sortby_artist extends sortby_base {
 			print uibits::albumHeader($album);
 			$count++;
 		}
+		uibits::end_section();
 		if ($count == 0 && $this->why != 'a') {
 			uibits::noAlbumsHeader();
 		}
+		print uibits::endAlbumMenu();
 		return $count;
 	}
 
@@ -170,6 +172,23 @@ class sortby_artist extends sortby_base {
 				prefs::$database->returninfo['modifiedalbums'][] = $r;
 			}
 		}
+	}
+
+	public function get_added_tracks() {
+		$artistprefix = $this->why."artist";
+		$albumprefix = $this->why."album";
+		prefs::$database->returninfo['addedtracks'] =
+			prefs::$database->generic_sql_query(
+				"SELECT
+					CONCAT('$artistprefix', AlbumArtistindex) aS artistindex,
+					CONCAT('$albumprefix', Albumindex) AS albumindex,
+					Uri AS trackuri,
+					isAudioBook AS isaudiobook
+				FROM
+					Tracktable JOIN Albumtable USING (Albumindex)
+				WHERE
+					justAdded = 1 AND Hidden = 0"
+			);
 	}
 
 	private function getArtistName() {

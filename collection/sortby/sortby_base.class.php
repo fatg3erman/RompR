@@ -265,16 +265,19 @@ class sortby_base {
 	protected function album_artist_sort($doit) {
 		$qstring = '';
 		if ($doit) {
+			foreach (prefs::get_pref('artistsatstart') as $a) {
+				$qstring .= "CASE WHEN Artistname = '".$a."' THEN 1 ELSE 2 END, ";
+			}
 			if (count(prefs::get_pref('nosortprefixes')) > 0) {
 				$qstring .= "(CASE ";
 				foreach(prefs::get_pref('nosortprefixes') AS $p) {
 					$phpisshitsometimes = strlen($p)+2;
 					$qstring .= "WHEN Artistname LIKE '".$p.
-						" %' THEN SUBSTR(Artistname,".$phpisshitsometimes.") ";
+						" %' THEN LOWER(SUBSTR(Artistname,".$phpisshitsometimes.")) ";
 				}
-				$qstring .= "ELSE Artistname END), ";
+				$qstring .= "ELSE LOWER(Artistname) END), ";
 			} else {
-				$qstring .= "Artistname, ";
+				$qstring .= "LOWER(Artistname), ";
 			}
 		}
 		return $qstring;
@@ -348,12 +351,13 @@ class sortby_base {
 				   strpos($trackarr[0]['AlbumUri'], 'yt:playlist:') !== false
 				|| strpos($trackarr[0]['AlbumUri'], 'youtube:playlist:') !== false
 				|| strpos($trackarr[0]['AlbumUri'], 'ytmusic:album:') !== false
+				|| strpos($trackarr[0]['AlbumUri'], 'bandcamp:album:') !== false
 				// || strpos($trackarr[0]['AlbumUri'], 'qobuz:album:') !== false
 			) {
-				// Basically we ALWAYS want to browse youtube music albums because
+				// Basically we ALWAYS want to browse youtube music and bandcamp albums because
 				// they're often incomplete and never have Track Numbers
 				// and search results don't alwyas give us an Album: result
-				// for every album
+				// for every album, or we get albumartists that aren't correct for the album
 				logger::log('SORTER', 'Forcing browse of Youtube Album');
 				$this->who = prefs::$database->check_album_browse($this->who);
 				if ($this->who === true) {
@@ -361,6 +365,7 @@ class sortby_base {
 				}
 				$trackarr = $this->track_sort_query();
 			} else if (prefs::get_pref('player_backend') == 'mopidy' && getDomain($trackarr[0]['uri']) != 'local') {
+			// } else if (prefs::get_pref('player_backend') == 'mopidy' && getDomain($trackarr[0]['uri']) != 'local' && getDomain($trackarr[0]['uri']) != 'bandcamp') {
 				$can_browse = true;
 			}
 		}
@@ -442,10 +447,14 @@ class sortby_base {
 		);
 	}
 
-	protected function artistBanner($a, $i) {
+	protected function artistBanner($a, $i, $e = null) {
+		$id = $this->why.'artist'.$i;
+		if ($e !== null) {
+			$id .= '_'.$e;
+		}
 		$html = uibits::ui_config_header([
 			'label_text' => $a,
-			'id' => $this->why.'artist'.$i
+			'id' => $id
 		]);
 		return $html;
  	}

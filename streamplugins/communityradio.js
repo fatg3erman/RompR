@@ -11,13 +11,19 @@ var communityRadioPlugin = {
 		while (!(target.hasClass('is-albumlist') || target.hasClass('invisible'))) {
 			target = target.parent();
 		}
-		target.children('input').first().clone().insertBefore(clickedElement);
-		target.children('input').last().clone().insertBefore(clickedElement);
+		inputfinder = target;
+		while (inputfinder.children('input').length == 0) {
+			inputfinder = inputfinder.children().first();
+		}
+		inputfinder.children('input').first().clone().insertBefore(clickedElement);
+		inputfinder.children('input').last().clone().insertBefore(clickedElement);
 		communityRadioPlugin.pagenum = clickedElement.attr('name');
 		clickRegistry.loadContentIntoTarget({
 			target: target,
+			// scoot: false,
 			clickedElement: clickedElement
 		});
+		target.scootTheAlbums();
 	},
 
 	search: async function(terms, domains) {

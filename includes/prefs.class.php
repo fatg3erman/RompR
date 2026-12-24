@@ -20,7 +20,7 @@ class prefs {
 			"radiomode" => "",
 			"radioparam" => "",
 			"radioconsume" => [],
-			"radiodomains" => ['local', 'spotify', 'youtube', 'ytmusic', 'qobuz'],
+			"radiodomains" => ['local', 'spotify', 'youtube', 'ytmusic', 'qobuz', 'bandcamp'],
 			"toptracks_current" => 1,
 			"toptracks_total" => 1,
 			"stationname" => ''
@@ -67,8 +67,8 @@ class prefs {
 
 		"preferlocalfiles" => false,
 		"mopidy_collection_folders" => array("Local media"),
-		"lastfm_country_code" => "",
-		"country_userset" => false,
+		// "lastfm_country_code" => "",
+		// "country_userset" => false,
 		"debug_enabled" => 0,
 		"custom_logfile" => "",
 		"cleanalbumimages" => true,
@@ -209,7 +209,6 @@ class prefs {
 		'advsearchoptions_isopen' => false,
 		'podcastbuttons_isopen' => false,
 		"somafm_quality" => 'highest_available_quality',
-		"stupid_rounded_corner_buffer_size" => 0,
 		"skip_amount" => 10,
 		"fadetime" => 1,
 		"touch_help" => false
@@ -248,6 +247,10 @@ class prefs {
 		"sortresultsby" => 'sameas',
 		"actuallysortresultsby" => 'artist',
 		"headerbar_position" => 'bottom',
+		"stupid_rounded_corner_buffer_size" => 0,
+		"apple_are_twats_height" => 0,
+
+		"prefer_synced_lyrics" => false,
 
 		// These are prefs that are set by daemon processes and are only of interest to those processes.
 		// We don't want to save them or set them as Cookies but we do want them restored after a load().
@@ -771,6 +774,14 @@ class prefs {
 
 	}
 
+	public static function get_sort_mode($why) {
+		if ($why == 'b') {
+			return self::get_pref('actuallysortresultsby');
+		} else {
+			return self::get_pref('sortcollectionby');
+		}
+
+	}
 }
 
 ?>

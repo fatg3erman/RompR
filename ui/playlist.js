@@ -199,7 +199,11 @@ var playlist = function() {
 					class: 'menuitem containerbox playable smartradio collectionitem'+cls,
 					name: station + (param ? '+'+param : '')
 				});
-				container.append('<div class="svg-square fixed '+icon+'"></div>');
+				if (icon.includes('icon-')) {
+					container.append('<div class="svg-square fixed '+icon+'"></div>');
+				} else {
+					container.append('<img class="svg-square fixed" src="'+icon+'" />');
+				}
 				container.append('<div class="expand">'+label+'</div>');
 				return container;
 			},
@@ -227,7 +231,7 @@ var playlist = function() {
 
 			textEntry: function(icon, label, id) {
 				var html = '<div class="menuitem containerbox fullwidth">';
-				html += '<div class="svg-square fixed '+icon+'"></div>';
+				html += '<img class="svg-square fixed" src="'+icon+'" />';
 				html += '<div class="expand drop-box-holder"><input class="enter clearbox" id="'+id+'" type="text" placeholder="'+label+'" /></div>';
 				html += '<button class="fixed alignmid" name="'+id+'">'+language.gettext('button_playradio')+'</button>';
 				html += '</div>';
@@ -1116,7 +1120,7 @@ function Album(artist, album, index, rolledup) {
 		var controls = $('<div>', {class: 'containerbox vertical fixed'}).appendTo(inner)
 		controls.append('<i class="icon-cancel-circled inline-icon tooltip expand clickplaylist clickicon clickremovealbum" title="'+language.gettext('label_removefromplaylist')+'" name="'+self.index+'"></i>');
 
-		if (tracks[0]['X-AlbumUri'] && ['youtube', 'ytmusic', 'spotify', 'qobuz'].indexOf(tracks[0]['domain']) >= 0) {
+		if (tracks[0]['X-AlbumUri'] && ['youtube', 'ytmusic', 'spotify', 'qobuz', 'bandcamp'].indexOf(tracks[0]['domain']) >= 0) {
 			let menu = $('<i>', {class: "expand icon-menu clickable clickicon inline-icon clickalbummenu clickaddtollviabrowse clickaddtocollectionviabrowse", uri: tracks[0]['X-AlbumUri']}).appendTo(controls);
 			// controls.append('<i class="expand icon-menu clickable clickicon inline-icon clickalbummenu clickaddtollviabrowse clickaddtocollectionviabrowse" uri="'+tracks[0]['X-AlbumUri']+'"></i>');
 		}

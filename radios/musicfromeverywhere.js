@@ -7,7 +7,7 @@ var faveArtistRadio = function() {
 			// Favourite Artists (Music from Everywhere)
 			//
 			if (player.hasOnlineSources()) {
-				$('#pluginplaylists_everywhere').append(playlist.radioManager.standardBox('faveArtistRadio', null, 'icon-artist', language.gettext('label_radio_fartist')));
+				$('#pluginplaylists_everywhere').append(playlist.radioManager.standardBox('faveArtistRadio', null, 'newimages/fave-artists.png', language.gettext('label_radio_fartist')));
 			} else {
 				$('#pluginplaylists_everywhere').prev().remove();
 				$('#pluginplaylists_everywhere').prev().remove();
@@ -28,7 +28,7 @@ var singleArtistRadio = function() {
 			// Tracks By Artist (Music from Everywhere)
 			//
 			if (player.hasOnlineSources()) {
-				$('#pluginplaylists_everywhere').append(playlist.radioManager.textEntry('icon-artist', language.gettext('label_singleartistradio'), 'singart_radio'));
+				$('#pluginplaylists_everywhere').append(playlist.radioManager.textEntry('newimages/artist-icon.png', language.gettext('label_singleartistradio'), 'singart_radio'));
 				$('button[name="singart_radio"]').on(prefs.click_event, function() {
 					var v = $('#singart_radio').val();
 					if (v != '') {
@@ -50,7 +50,7 @@ var lastFMTrackRadio = function() {
 				//
 				var holder = $("#pluginplaylists_everywhere");
 				['7day', '1month', '12month', 'overall'].forEach(function(l) {
-					holder.append(playlist.radioManager.standardBox('lastFMTrackRadio', l, 'icon-lastfm-1', language.gettext('label_lastfm_mix_'+l), 'lastfmlogin-required notenabled'));
+					holder.append(playlist.radioManager.standardBox('lastFMTrackRadio', l, 'newimages/lastfm-icon.png', language.gettext('label_lastfm_mix_'+l), 'lastfmlogin-required notenabled'));
 				});
 			}
 		}
@@ -68,7 +68,7 @@ var lastFMArtistRadio = function() {
 				//
 				var holder = $("#pluginplaylists_everywhere");
 				['7day', '1month', '12month', 'overall'].forEach(function(l) {
-					holder.append(playlist.radioManager.standardBox('lastFMArtistRadio', l, 'icon-lastfm-1', language.gettext('label_lastfm_dip_'+l), 'lastfmlogin-required notenabled'));
+					holder.append(playlist.radioManager.standardBox('lastFMArtistRadio', l, 'newimages/lastfm-icon.png', language.gettext('label_lastfm_dip_'+l), 'lastfmlogin-required notenabled'));
 				});
 			}
 		}
@@ -85,7 +85,7 @@ var mixRadio = function() {
 				//
 				// Favourite Artists and Related Artists (using Spotify API)
 				//
-				$('#pluginplaylists_everywhere').append(playlist.radioManager.standardBox('mixRadio', null, 'icon-artist', language.gettext('label_radio_mix')));
+				$('#pluginplaylists_everywhere').append(playlist.radioManager.standardBox('mixRadio', null, 'newimages/fave-artists-and-related.png', language.gettext('label_radio_mix')));
 			}
 		}
 	}
@@ -101,7 +101,7 @@ var recommendationsRadio = function() {
 				//
 				// Recommendations For You
 				//
-				$('#pluginplaylists_everywhere').append(playlist.radioManager.standardBox('recommendationsRadio', null, 'icon-wifi', language.gettext('label_radio_recommended')));
+				$('#pluginplaylists_everywhere').append(playlist.radioManager.standardBox('recommendationsRadio', null, 'newimages/recc.png', language.gettext('label_radio_recommended')));
 			}
 		}
 	}
@@ -117,7 +117,7 @@ var yourMixRadio = function() {
 				//
 				// Recommendations For You
 				//
-				$('#pluginplaylists_everywhere').append(playlist.radioManager.standardBox('yourMixRadio', null, 'icon-wifi', language.gettext('label_radio_yourmix')));
+				$('#pluginplaylists_everywhere').append(playlist.radioManager.standardBox('yourMixRadio', null, 'newimages/monthlymix.png', language.gettext('label_radio_yourmix')));
 			}
 		}
 	}

@@ -32,7 +32,9 @@ var info_musicbrainz = function() {
 	}
 
 	function getArtistHTML(layout, data, artistmeta, artistobj) {
+
 		if (data.error) {
+			debug.log(medebug, "Displaying error", data.error);
 			layout.display_error(data.error);
 			layout.finish(null, null);
 			return;
@@ -92,7 +94,7 @@ var info_musicbrainz = function() {
 			language.gettext("discogs_discography", [data.name.toUpperCase()])
 		)
 
-		artistmeta.musicbrainz.bioholder = layout.add_non_flow_box();
+		artistmeta.musicbrainz['bioholder'+data.id] = layout.add_non_flow_box();
 
 		layout.finish('http://musicbrainz.org/artist/'+data.id, data.name);
 
@@ -117,7 +119,22 @@ var info_musicbrainz = function() {
 			}
 			return a;
 		});
+
+		var final_list = [];
 		artists.forEach(function(artist) {
+			var found = false;
+			final_list.forEach(function(gawd) {
+				if (gawd.artist.id == artist.artist.id) {
+					gawd.a_years += ' ' + artist.a_years;
+					found = true;
+				}
+			});
+			if (!found) {
+				final_list.push(artist);
+			}
+		});
+
+		final_list.forEach(function(artist) {
 			layout.add_dropdown_box(layout.add_flow_box(''), 'clickdoartist', artist.artist.id, artist.artist.id, artist.artist.name+' '+artist.a_years);
 		});
 	}
@@ -424,7 +441,7 @@ var info_musicbrainz = function() {
 		debug.trace(medebug,"Getting Cover Art");
 		if (albummeta.coverart === undefined) {
 			debug.trace(medebug," ... retrieivng data");
-			musicbrainz.album.getCoverArt(
+			musicbrainz.album_getCoverArt(
 				albummeta.musicbrainz_id,
 				albumobj.coverResponseHandler,
 				albumobj.coverResponseHandler
@@ -713,6 +730,9 @@ var info_musicbrainz = function() {
 				parent.updateData(mb_failure_data, artistmeta);
 				parent.updateData(mb_failure_data, albummeta);
 				parent.updateData(mb_failure_data, trackmeta);
+				self.artist.doBrowserUpdate(data);
+				self.album.doBrowserUpdate(data);
+				self.track.doBrowserUpdate(data);
 			}
 
 			this.handleClick = function(source, element, event) {
@@ -771,7 +791,7 @@ var info_musicbrainz = function() {
 				debug.debug(medebug,parent.nowplayingindex,"Getting data for artist with ID",id);
 				if (artistmeta.musicbrainz[id] === undefined) {
 					debug.debug(medebug,parent.nowplayingindex," ... retrieivng data");
-					musicbrainz.artist.getInfo(
+					musicbrainz.artist_getInfo(
 						id,
 						self.artist.extraResponseHandler,
 						self.artist.extraResponseHandler
@@ -807,7 +827,7 @@ var info_musicbrainz = function() {
 				debug.debug(medebug,parent.nowplayingindex,"Looking for release info with id",id,target);
 				if (artistmeta.musicbrainz[target] === undefined) {
 					debug.debug(medebug,"  ... retreiving them");
-					musicbrainz.artist.getReleases(
+					musicbrainz.artist_getReleases(
 						id,
 						target,
 						self.artist.releaseResponseHandler,

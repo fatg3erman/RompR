@@ -27,7 +27,7 @@ if (preg_match('#prefs/userstreams/.*\.jpg#', $request) || preg_match('#prefs/us
 	?>
 	<html>
 	<head>
-	<link rel="stylesheet" type="text/css" href="css/layout-january.css" />
+	<link rel="stylesheet" type="text/css" href="css/00_layout-bloodyhell.css" />
 	<link rel="stylesheet" type="text/css" href="themes/Darkness.css" />
 	<title>Badgers!</title>
 	</head>

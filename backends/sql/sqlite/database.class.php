@@ -5,6 +5,7 @@ class database extends data_base {
 	public const SQL_RANDOM_SORT = 'RANDOM()';
 	public const SQL_TAG_CONCAT = "GROUP_CONCAT(t.Name,', ') ";
 	public const STUPID_CONCAT_THING = "SELECT PODindex, PODTrackindex FROM PodcastTracktable WHERE Link = ? OR ? LIKE '%' || Localfilename";
+	public const CASE_INSENSITIYE = " COLLATE NOCASE";
 
 	public function get_constant($c) {
 		return constant($c);
@@ -295,14 +296,16 @@ class database extends data_base {
 
 		return $this->generic_sql_query("CREATE TRIGGER IF NOT EXISTS track_update_trigger AFTER UPDATE ON Tracktable
 							FOR EACH ROW
-							WHEN (NEW.Hidden<>OLD.Hidden OR NEW.isAudiobook<>OLD.isAudiobook)
+							WHEN (NEW.Hidden<>OLD.Hidden OR NEW.isAudiobook<>OLD.isAudiobook OR NEW.isSearchResult<>OLD.isSearchResult)
 							BEGIN
 							UPDATE Albumtable SET justUpdated = 1 WHERE Albumindex = NEW.Albumindex;
 							UPDATE Albumtable SET justUpdated = 1 WHERE Albumindex = OLD.Albumindex;
+							INSERT INTO ModifiedGenres (Albumindex, Genreindex) VALUES (NEW.Albumindex, NEW.Genreindex);
 							END;", true);
 	}
 
 	protected function create_update_triggers() {
+
 		$r = $this->generic_sql_query("CREATE TRIGGER IF NOT EXISTS rating_update_trigger AFTER UPDATE ON Ratingtable
 							FOR EACH ROW
 							BEGIN
@@ -350,7 +353,8 @@ class database extends data_base {
 		return $this->generic_sql_query("CREATE TRIGGER IF NOT EXISTS track_delete_trigger AFTER DELETE ON Tracktable
 							FOR EACH ROW
 							BEGIN
-							UPDATE Albumtable SET justUpdated = 1 WHERE Albumindex = OLD.Albumindex;
+								UPDATE Albumtable SET justUpdated = 1 WHERE Albumindex = OLD.Albumindex;
+								INSERT INTO ModifiedGenres (Albumindex, Genreindex) VALUES (OLD.Albumindex, OLD.Genreindex);
 							END;", true);
 
 	}
@@ -496,6 +500,14 @@ class database extends data_base {
 			$artist,
 			$title
 		);
+	}
+
+	public function genre_remove_bits() {
+		$this->generic_sql_query("DELETE FROM ModifiedGenres", true);
+	}
+
+	public function get_genre_bits() {
+		return $this->generic_sql_query("SELECT DISTINCT Albumindex, Genreindex FROM ModifiedGenres WHERE Genreindex IS NOT NULL");
 	}
 
 }

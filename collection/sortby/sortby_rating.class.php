@@ -83,30 +83,48 @@ class sortby_rating extends sortby_base {
 			print uibits::albumControlHeader(false, $this->why, 'rating', $this->who, '<i class="rating-icon-big icon-'.$this->who.'-stars"></i>');
 		}
 		$current_artist = null;
+		uibits::pre_radio();
 		foreach ($this->album_sort_query($unused) as $album) {
 			if (static::SORT_BY_ARTIST && $album['Artistname'] != $current_artist) {
 				$current_artist = $album['Artistname'];
-				print $this->artistBanner($current_artist, $album['AlbumArtistindex']);
+				uibits::end_section();
+				print $this->artistBanner($current_artist, $album['AlbumArtistindex'], $this->who);
 			}
 			print uibits::albumHeader($album);
 			$count++;
 		}
+		uibits::end_section();
 		if ($count == 0 && $this->why != 'a') {
 			uibits::noAlbumsHeader();
 		}
+		uibits::post_radio();
 		return $count;
 	}
 
 	public function output_album_fragment($albumindex, $unused = true, $do_controlheader = true) {
 		logger::log("SORTBY_RATING", "Generating album header fragment",$this->why,'album',$albumindex,$this->who);
 		$singleheader = $this->initial_album_insert($this->why);
+		$artistindex = null;
 		foreach ($this->album_sort_query($unused) as $album) {
 			if ($album['Albumindex'] != $albumindex) {
 				$singleheader['where'] = $this->why.'album'.$album['Albumindex'].'_'.$this->who;
 				$singleheader['type'] = 'insertAfter';
+				$artistindex = $album['AlbumArtistindex'];
 			} else {
 				$singleheader['html'] = uibits::albumHeader($album);
 				$singleheader['id'] = $this->why.'album'.$albumindex.'_'.$this->who;
+				if (static::SORT_BY_ARTIST && $artistindex != $album['AlbumArtistindex']) {
+					$temp = $singleheader;
+					$temp['id'] = $this->why.'artist'.$album['AlbumArtistindex'].'_'.$this->who;;
+					$temp['html'] = $this->artistBanner(
+						prefs::$database->simple_query('Artistname', 'Artisttable', 'Artistindex', $album['AlbumArtistindex'], 'Whoops'),
+						$album['AlbumArtistindex'],
+						$this->who
+					);
+					prefs::$database->returninfo['modifiedartists'][] = $temp;
+					$singleheader['type'] = 'insertAfterArtist';
+					$singleheader['where'] = $this->why.'artist'.$album['AlbumArtistindex'].'_'.$this->who;;
+				}
 				return $singleheader;
 			}
 		}
@@ -180,7 +198,7 @@ class sortby_rating extends sortby_base {
 	}
 
 	public function get_modified_albums() {
-		$result = prefs::$database->generic_sql_query('SELECT Albumindex FROM Albumtable WHERE justUpdated = 1');
+		$result = prefs::$database->generic_sql_query('SELECT Albumindex, AlbumArtistindex FROM Albumtable WHERE justUpdated = 1');
 		foreach ($result as $mod) {
 			// Need to consider every value of rating, otherwise empty ones don't get removed
 			foreach (array(1,2,3,4,5) as $rating) {
@@ -188,15 +206,55 @@ class sortby_rating extends sortby_base {
 				logger::log('SORTBY_RATING', $this->why.'album'.$mod['Albumindex'].'_'.$rating,'has',$numtracks,'tracks of interest');
 				if ($numtracks == 0) {
 					prefs::$database->returninfo['deletedalbums'][] = $this->why.'album'.$mod['Albumindex'].'_'.$rating;
+					if (static::SORT_BY_ARTIST) {
+						$atc = $this->artist_rating_albumcount($mod['AlbumArtistindex'], $rating);
+						if ($atc == 0) {
+							prefs::$database->returninfo['deletedartists'][] = $this->why.'artist'.$mod['AlbumArtistindex'].'_'.$rating;
+						}
+					}
 				} else {
-					$lister = new sortby_rating($this->why.'rating'.$rating);
+					$lister_class = 'sortby_'.$this->what;
+					$lister = new $lister_class($this->why.$this->what.$rating);
 					$r = $lister->output_album_fragment($mod['Albumindex']);
-					$lister = new sortby_rating($this->why.'album'.$mod['Albumindex'].'_'.$rating);
+					$lister = new $lister_class($this->why.'album'.$mod['Albumindex'].'_'.$rating);
 					$r['tracklist'] = $lister->output_track_list(true);
 					prefs::$database->returninfo['modifiedalbums'][] = $r;
 				}
 			}
 		}
+	}
+
+	public function get_added_tracks() {
+		$artistprefix = $this->why."rating";
+		$albumprefix = $this->why."album";
+		prefs::$database->returninfo['addedtracks'] =
+			prefs::$database->generic_sql_query(
+				"SELECT
+					CONCAT('$artistprefix', Rating) aS artistindex,
+					CONCAT('$albumprefix', Albumindex, '_', Rating) AS albumindex,
+					Uri AS trackuri,
+					isAudioBook AS isaudiobook
+				FROM
+					Tracktable
+					JOIN Albumtable USING (Albumindex)
+					JOIN Ratingtable USING (TTindex)
+				WHERE
+					justAdded = 1 AND Hidden = 0"
+			);
+	}
+
+	private function artist_rating_albumcount($aai, $rating) {
+		return prefs::$database->sql_prepare_query(false, null, 'num', 0,
+			"SELECT COUNT(TTindex) AS num
+			FROM Tracktable
+			JOIN Albumtable USING (Albumindex)
+			JOIN Ratingtable USING (TTindex)
+			WHERE AlbumArtistindex = ? AND Rating = ?
+			AND Hidden = 0 AND Uri IS NOT NULL AND Rating > 0
+			{$this->filter_track_on_why()}",
+			$aai,
+			$rating
+		);
 	}
 
 	private function album_rating_trackcount($albumindex, $rating) {
@@ -212,6 +270,7 @@ class sortby_rating extends sortby_base {
 	}
 
 	public function initial_album_insert() {
+		// $what = prefs::get_sort_mode($this->why);
 		return array (
 			'type' => 'insertAtStart',
 			'where' => $this->why.'rating'.$this->who,

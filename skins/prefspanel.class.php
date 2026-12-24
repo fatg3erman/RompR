@@ -294,15 +294,23 @@ class prefspanel extends uibits {
 				'label' => language::gettext('config_headerbar')
 			]);
 
-			self::ui_textentry([
-				'label' => 'config_stupid_round_corners',
-				'type' => 'number',
-				'size' => 4,
-				'id' => 'stupid_rounded_corner_buffer_size'
-			]);
 		} else {
 			self::ui_checkbox(['id' => 'touch_help', 'label' => 'config_touch_help']);
 		}
+
+		self::ui_textentry([
+			'label' => 'config_apple_are_twats',
+			'type' => 'number',
+			'size' => 4,
+			'id' => 'apple_are_twats_height'
+		]);
+
+		self::ui_textentry([
+			'label' => 'config_stupid_round_corners',
+			'type' => 'number',
+			'size' => 4,
+			'id' => 'stupid_rounded_corner_buffer_size'
+		]);
 
 		self::prefs_mouse_options();
 
@@ -338,21 +346,18 @@ class prefspanel extends uibits {
 			'label' => language::gettext('config_lastfmlang')
 		]);
 
-		$countries = ['' => 'Please Select'];
-		$x = simplexml_load_file('resources/iso3166.xml');
-		$markets = spotify::get_markets();
-		foreach($x->CountryEntry as $i => $c) {
-			$code = (string) $c->CountryCode;
-			if (in_array($code, $markets)) {
-				$countries[$code] = mb_convert_case($c->CountryName, MB_CASE_TITLE, "UTF-8");
-			}
-		}
-		self::ui_select_box([
-			'id' => 'lastfm_country_code',
-			'options' => $countries,
-			'label' => language::gettext('config_country'),
-			'disabled' => ['']
-		]);
+		// $countries = ['' => 'Please Select'];
+		// $x = simplexml_load_file('resources/iso3166.xml');
+		// foreach($x->CountryEntry as $i => $c) {
+		// 	$code = (string) $c->CountryCode;
+		// 	$countries[$code] = mb_convert_case($c->CountryName, MB_CASE_TITLE, "UTF-8");
+		// }
+		// self::ui_select_box([
+		// 	'id' => 'lastfm_country_code',
+		// 	'options' => $countries,
+		// 	'label' => language::gettext('config_country'),
+		// 	'disabled' => ['']
+		// ]);
 
 		// =======================================================
 		//
@@ -369,6 +374,17 @@ class prefspanel extends uibits {
 			'label' => 'config_musicfolders',
 			'id' => 'music_directory_albumart'
 		]);
+
+		// =======================================================
+		//
+		// Lyrics
+		//
+		// =======================================================
+		print self::ui_config_header([
+			'label' => 'button_lyrics',
+			'lefticon' => 'icon-doc-text-1'
+		]);
+		self::ui_checkbox(['id' => 'prefer_synced_lyrics', 'label' => 'config_prefersynced']);
 
 		// =======================================================
 		//

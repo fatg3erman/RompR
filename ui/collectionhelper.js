@@ -188,22 +188,11 @@ var collectionHelper = function() {
 				});
 			}
 
-			if (rdata && rdata.hasOwnProperty('modifiedalbums')) {
-				$('#emptycollection').remove();
-				$.each(rdata.modifiedalbums, function(i,v) {
-					// We remove and replace any modified albums, as they may have a new date or albumartist which would cause
-					// them to appear elsewhere in the collection. First remove the dropdown if it exists and replace its contents
-					uiHelper.insertAlbum(v);
-				});
-			}
-
 			if (rdata && rdata.hasOwnProperty('modifiedartists')) {
 				$('#emptycollection').remove();
 				$.each(rdata.modifiedartists, function(i,v) {
 					try {
 						// The only thing to do with artists is to add them in if they don't exist
-						// NOTE. Do this AFTER inserting new albums, because if we're doing albumbyartist with banners showing
-						// then the insertAfter logic will be wrong if we've already inserted the artist banner.
 						if ($('.openmenu[name="'+v.id+'"]').length == 0 && $('#'+v.id).length == 0) {
 							uiHelper.insertArtist(v);
 						}
@@ -213,13 +202,22 @@ var collectionHelper = function() {
 				});
 			}
 
+			if (rdata && rdata.hasOwnProperty('modifiedalbums')) {
+				$('#emptycollection').remove();
+				$.each(rdata.modifiedalbums, function(i,v) {
+					// We remove and replace any modified albums, as they may have a new date or albumartist which would cause
+					// them to appear elsewhere in the collection. First remove the dropdown if it exists and replace its contents
+					uiHelper.insertAlbum(v);
+				});
+			}
+
 			if (rdata && rdata.hasOwnProperty('addedtracks') && rdata.addedtracks.length > 0) {
 				$.each(rdata.addedtracks, function(i, v) {
 					if (v.albumindex !== null && v.trackuri != '' && prefs.chooser != 'searcher') {
 						// (Ignore if it went into the wishlist) Also don't do it if we're looking
 						// at the search pane as it's just annoying to tag tracks from there and have it keep
 						// switching to the collection
-						debug.log("INSERTED",v);
+						debug.core("INSERTED",v);
 						layoutProcessor.displayCollectionInsert(v);
 					}
 				});

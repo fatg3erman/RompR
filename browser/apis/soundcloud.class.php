@@ -1,31 +1,35 @@
 <?php
 
-class soundcloud {
+class soundcloud extends cache_handler {
 
-	const BASE_URL = 'https://api.soundcloud.com/';
-	const ID_THING = '?client_id=6f43d0d67acd6635273ffd6eeed302aa';
+	protected const ERROR_TOKEN = 'error_soundcloud';
 
-	private static function request($url, $print_data) {
-		$cache = new cache_handler([
-			'url' => $url.soundcloud::ID_THING,
-			'cache' => 'soundcloud',
-			'return_value' => !$print_data
+	private const BASE_URL = 'https://api.soundcloud.com/';
+	private const ID_THING = '?client_id=6f43d0d67acd6635273ffd6eeed302aa';
+
+	public function __construct() {
+		parent::__construct([
+			'cache' => 'soundcloud'
 		]);
-		return $cache->get_cache_data();
 	}
 
-	public static function track_info($params, $print_data) {
+	private function request($url, $print_data) {
+		$this->set_url($url);
+		return $this->get_cache_data($print_data);
+	}
+
+	public function track_info($params, $print_data) {
 
 		//
 		// params:
 		//		trackid 	=> id of track to get info for
 		//
 
-		$url = soundcloud::BASE_URL.'tracks/'.$params['trackid'].'.json';
-		return soundcloud::request($url, $print_data);
+		$url = static::BASE_URL.'tracks/'.$params['trackid'].'.json';
+		return $this->request($url, $print_data);
 	}
 
-	public static function user_info($params, $print_data) {
+	public function user_info($params, $print_data) {
 
 		//
 		// params:
@@ -33,7 +37,7 @@ class soundcloud {
 		//
 
 		$url = soundcloud::BASE_URL.'users/'.$params['userid'].'.json';
-		return soundcloud::request($url, $print_data);
+		return $this->request($url, $print_data);
 	}
 
 }

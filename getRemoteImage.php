@@ -9,15 +9,12 @@ if (!$url) {
 	http_response_code(404);
 } else {
 	$outfile = 'prefs/imagecache/'.md5($url);
-	if (!is_file($outfile)) {
-		logger::debug("GETREMOTEIMAGE", "Downloading Remote Image ".$url);
-		if (download_image_file($url, $outfile)) {
-			output_file($outfile);
-		} else {
-			send_backup_image();
-		}
-	} else {
+	if (is_file($outfile)) {
 		output_file($outfile);
+	} else if (download_image_file($url, $outfile)) {
+		output_file($outfile);
+	} else {
+		send_backup_image();
 	}
 }
 
@@ -32,18 +29,17 @@ function output_file($outfile) {
 }
 
 function download_image_file($url, $outfile) {
-
 	if (substr($url, 0, 10) == 'data:image') {
 		logger::core("GETREMOTEIMAGE", "  ... Decoding Base64 Data");
 		imageFunctions::create_image_from_base64($url, $outfile);
 	} else {
-		logger::core("GETREMOTEIMAGE", "  ... Downloading it");
+		logger::debug("GETREMOTEIMAGE", "Downloading Remote Image ".$url);
 		$d = new url_downloader(array('url' => $url));
 		if ($d->get_data_to_file($outfile, true)) {
 			logger::core("GETREMOTEIMAGE", "Cached Image ".$outfile);
 			$content_type = $d->get_content_type();
-			logger::core("GETREMOTEIMAGE", "  ... Content Type is ".$content_type);
-			if (substr($content_type,0,5) != 'image' && $content_type != 'application/octet-stream') {
+			logger::log("GETREMOTEIMAGE", "  ... Content Type is ".$content_type);
+			if (substr($content_type,0,5) != 'image' && $content_type != 'application/octet-stream' && $content_type != 'binary/octet-stream') {
 				logger::warn("GETREMOTEIMAGE", $url,"is not an image file! ");
 				unlink($outfile);
 				return false;

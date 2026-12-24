@@ -93,7 +93,7 @@ var infobar = function() {
 					if (info.metadata.artists[i].type == "performer" && prevtype != "performer" && prevtype != "composer") {
 						joinstring = " : ";
 					}
-					if (i == info.metadata.artists.length - 1) {
+					if (i == info.metadata.artists.length - 1 && joinstring == ", ") {
 						joinstring = ((info.metadata.artists.length == 2 && prevtype == "artist" && info.metadata.artists[i].type == "albumartist" ) || info.is_classical) ? " / " : " & ";
 					}
 					if (info.metadata.artists[i].type == "composer") {
